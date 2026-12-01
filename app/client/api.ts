@@ -332,6 +332,8 @@ export function getHeaders(ignoreHeaders: boolean = false) {
       ? "x-api-key"
       : isGoogle
       ? "x-goog-api-key"
+      : isSebAI
+      ? "X-API-Key"
       : "Authorization";
   }
 
@@ -349,9 +351,10 @@ export function getHeaders(ignoreHeaders: boolean = false) {
     isChatGLM,
     isSiliconFlow,
     isAI302,
-    apiKey,
-    isEnabledAccessControl,
-  } = getConfig();
+      isSebAI,
+      apiKey,
+      isEnabledAccessControl,
+    } = getConfig();
   // when using baidu api in app, not set auth header
   if (isBaidu && clientConfig?.isApp) return headers;
 
@@ -359,7 +362,7 @@ export function getHeaders(ignoreHeaders: boolean = false) {
 
   const bearerToken = getBearerToken(
     apiKey,
-    isAzure || isAnthropic || isGoogle,
+    isAzure || isAnthropic || isGoogle || isSebAI,
   );
 
   if (bearerToken) {
@@ -393,6 +396,8 @@ export function getClientApi(provider: ServiceProvider): ClientApi {
       return new ClientApi(ModelProvider.Iflytek);
     case ServiceProvider.DeepSeek:
       return new ClientApi(ModelProvider.DeepSeek);
+  case ServiceProvider.SebAI:
+    return new ClientApi(ModelProvider.SebAI);
     case ServiceProvider.XAI:
       return new ClientApi(ModelProvider.XAI);
     case ServiceProvider.ChatGLM:
