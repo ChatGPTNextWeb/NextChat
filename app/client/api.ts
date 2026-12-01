@@ -21,6 +21,7 @@ import { HunyuanApi } from "./platforms/tencent";
 import { MoonshotApi } from "./platforms/moonshot";
 import { SparkApi } from "./platforms/iflytek";
 import { DeepSeekApi } from "./platforms/deepseek";
+import { SebAiApi } from "./platforms/sebai";
 import { XAIApi } from "./platforms/xai";
 import { ChatGLMApi } from "./platforms/glm";
 import { SiliconflowApi } from "./platforms/siliconflow";
@@ -165,6 +166,9 @@ export class ClientApi {
       case ModelProvider.DeepSeek:
         this.llm = new DeepSeekApi();
         break;
+      case ModelProvider.SebAI:
+        this.llm = new SebAiApi();
+        break;
       case ModelProvider.XAI:
         this.llm = new XAIApi();
         break;
@@ -265,6 +269,7 @@ export function getHeaders(ignoreHeaders: boolean = false) {
     const isMoonshot = modelConfig.providerName === ServiceProvider.Moonshot;
     const isIflytek = modelConfig.providerName === ServiceProvider.Iflytek;
     const isDeepSeek = modelConfig.providerName === ServiceProvider.DeepSeek;
+  const isSebAI = modelConfig.providerName === ServiceProvider.SebAI;
     const isXAI = modelConfig.providerName === ServiceProvider.XAI;
     const isChatGLM = modelConfig.providerName === ServiceProvider.ChatGLM;
     const isSiliconFlow =
@@ -295,6 +300,8 @@ export function getHeaders(ignoreHeaders: boolean = false) {
       ? accessStore.iflytekApiKey && accessStore.iflytekApiSecret
         ? accessStore.iflytekApiKey + ":" + accessStore.iflytekApiSecret
         : ""
+      : isSebAI
+      ? accessStore.sebaiApiKey
       : isAI302
       ? accessStore.ai302ApiKey
       : accessStore.openaiApiKey;
@@ -308,6 +315,7 @@ export function getHeaders(ignoreHeaders: boolean = false) {
       isMoonshot,
       isIflytek,
       isDeepSeek,
+      isSebAI,
       isXAI,
       isChatGLM,
       isSiliconFlow,
