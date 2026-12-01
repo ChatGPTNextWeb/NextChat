@@ -1282,9 +1282,11 @@ export function Settings() {
       </ListItem>
     </>
   );
-    <>
-      <ListItem
-        title={Locale.Settings.Access.XAI.Endpoint.Title}
+
+const XAIConfigComponent = accessStore.provider === ServiceProvider.XAI && (
+  <>
+    <ListItem
+      title={Locale.Settings.Access.XAI.Endpoint.Title}
         subTitle={
           Locale.Settings.Access.XAI.Endpoint.SubTitle + XAI.ExampleEndpoint
         }
