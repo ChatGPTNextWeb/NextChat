@@ -240,6 +240,10 @@ export class ClaudeApi implements LLMApi {
               };
           chunkJson = JSON.parse(text);
 
+          if (chunkJson?.delta?.stop_reason === "max_tokens") {
+            return { isTruncated: true };
+          }
+
           // Handle refusal stop reason in message_delta
           if (chunkJson?.delta?.stop_reason === "refusal") {
             // Return a message to display to the user
