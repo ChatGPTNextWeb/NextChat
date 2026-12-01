@@ -74,6 +74,7 @@ import {
   SAAS_CHAT_URL,
   ChatGLM,
   DeepSeek,
+  SebAI,
   SiliconFlow,
   AI302,
 } from "../constant";
@@ -1241,10 +1242,51 @@ export function Settings() {
     </>
   );
 
-  const XAIConfigComponent = accessStore.provider === ServiceProvider.XAI && (
+  const sebaiConfigComponent =
+  accessStore.provider === ServiceProvider.SebAI && (
     <>
       <ListItem
-        title={Locale.Settings.Access.XAI.Endpoint.Title}
+        title={Locale.Settings.Access.SebAI.Endpoint.Title}
+        subTitle={
+          Locale.Settings.Access.SebAI.Endpoint.SubTitle +
+          SebAI.ExampleEndpoint
+        }
+      >
+        <input
+          aria-label={Locale.Settings.Access.SebAI.Endpoint.Title}
+          type="text"
+          value={accessStore.sebaiUrl}
+          placeholder={SebAI.ExampleEndpoint}
+          onChange={(e) =>
+            accessStore.update(
+              (access) => (access.sebaiUrl = e.currentTarget.value),
+            )
+          }
+        ></input>
+      </ListItem>
+      <ListItem
+        title={Locale.Settings.Access.SebAI.ApiKey.Title}
+        subTitle={Locale.Settings.Access.SebAI.ApiKey.SubTitle}
+      >
+        <PasswordInput
+          aria-label={Locale.Settings.Access.SebAI.ApiKey.Title}
+          value={accessStore.sebaiApiKey}
+          type="text"
+          placeholder={Locale.Settings.Access.SebAI.ApiKey.Placeholder}
+          onChange={(e) => {
+            accessStore.update(
+              (access) => (access.sebaiApiKey = e.currentTarget.value),
+            );
+          }}
+        />
+      </ListItem>
+    </>
+  );
+
+const XAIConfigComponent = accessStore.provider === ServiceProvider.XAI && (
+  <>
+    <ListItem
+      title={Locale.Settings.Access.XAI.Endpoint.Title}
         subTitle={
           Locale.Settings.Access.XAI.Endpoint.SubTitle + XAI.ExampleEndpoint
         }
@@ -1858,6 +1900,7 @@ export function Settings() {
                   {tencentConfigComponent}
                   {moonshotConfigComponent}
                   {deepseekConfigComponent}
+        {sebaiConfigComponent}
                   {stabilityConfigComponent}
                   {lflytekConfigComponent}
                   {XAIConfigComponent}

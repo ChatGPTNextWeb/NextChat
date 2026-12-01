@@ -29,6 +29,7 @@ export const MOONSHOT_BASE_URL = "https://api.moonshot.ai";
 export const IFLYTEK_BASE_URL = "https://spark-api-open.xf-yun.com";
 
 export const DEEPSEEK_BASE_URL = "https://api.deepseek.com";
+export const SEBAI_BASE_URL = "https://sebaioffical.lovable.app/api/sebaiapi";
 
 export const XAI_BASE_URL = "https://api.x.ai";
 
@@ -73,6 +74,7 @@ export enum ApiPath {
   XAI = "/api/xai",
   ChatGLM = "/api/chatglm",
   DeepSeek = "/api/deepseek",
+  SebAI = "/api/sebai",
   SiliconFlow = "/api/siliconflow",
   "302.AI" = "/api/302ai",
 }
@@ -132,6 +134,7 @@ export enum ServiceProvider {
   XAI = "XAI",
   ChatGLM = "ChatGLM",
   DeepSeek = "DeepSeek",
+  SebAI = "SebAI",
   SiliconFlow = "SiliconFlow",
   "302.AI" = "302.AI",
 }
@@ -159,6 +162,7 @@ export enum ModelProvider {
   XAI = "XAI",
   ChatGLM = "ChatGLM",
   DeepSeek = "DeepSeek",
+  SebAI = "SebAI",
   SiliconFlow = "SiliconFlow",
   "302.AI" = "302.AI",
 }
@@ -253,6 +257,11 @@ export const DeepSeek = {
   ChatPath: "chat/completions",
 };
 
+export const SebAI = {
+  ExampleEndpoint: SEBAI_BASE_URL,
+  ChatPath: "chat/completions",
+  ListModelPath: "models",
+};
 export const XAI = {
   ExampleEndpoint: XAI_BASE_URL,
   ChatPath: "v1/chat/completions",
@@ -652,6 +661,15 @@ const iflytekModels = [
 
 const deepseekModels = ["deepseek-chat", "deepseek-coder", "deepseek-reasoner"];
 
+const sebaiModels = [
+  "seb-ai-s1",
+  "seb-ai-s1-pro",
+  "seb-ai-s2",
+  "seb-ai-coder",
+  "seb-ai-s3",
+  "seb-ai-s4",
+  "seb-ai-s4-1",
+];
 const xAIModes = [
   "grok-beta",
   "grok-2",
@@ -907,6 +925,17 @@ export const DEFAULT_MODELS = [
       providerName: "302.AI",
       providerType: "ai302",
       sorted: 15,
+    },
+  })),
+  ...sebaiModels.map((name) => ({
+    name,
+    available: true,
+    sorted: seq++,
+    provider: {
+      id: "sebai",
+      providerName: "SebAI",
+      providerType: "sebai",
+      sorted: 16,
     },
   })),
 ] as const;

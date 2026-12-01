@@ -457,7 +457,18 @@ const en: LocaleType = {
           SubTitle: "Example: ",
         },
       },
-      XAI: {
+      SebAI: {
+    ApiKey: {
+      Title: "Seb AI API Key",
+      SubTitle: "Use a custom Seb AI API Key",
+      Placeholder: "Seb AI API Key",
+    },
+    Endpoint: {
+      Title: "Endpoint Address",
+      SubTitle: "Example: ",
+    },
+  },
+  XAI: {
         ApiKey: {
           Title: "XAI API Key",
           SubTitle: "Use a custom XAI API Key",

@@ -11,6 +11,7 @@ import { handle as moonshotHandler } from "../../moonshot";
 import { handle as stabilityHandler } from "../../stability";
 import { handle as iflytekHandler } from "../../iflytek";
 import { handle as deepseekHandler } from "../../deepseek";
+import { handle as sebaiHandler } from "../../sebai";
 import { handle as siliconflowHandler } from "../../siliconflow";
 import { handle as xaiHandler } from "../../xai";
 import { handle as chatglmHandler } from "../../glm";
@@ -44,7 +45,9 @@ async function handle(
     case ApiPath.Iflytek:
       return iflytekHandler(req, { params });
     case ApiPath.DeepSeek:
-      return deepseekHandler(req, { params });
+            return deepseekHandler(req, { params });
+    case ApiPath.SebAI:
+      return sebaiHandler(req, { params });
     case ApiPath.XAI:
       return xaiHandler(req, { params });
     case ApiPath.ChatGLM:
