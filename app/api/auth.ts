@@ -94,6 +94,9 @@ export function auth(req: NextRequest, modelProvider: ModelProvider) {
         break;
       case ModelProvider.DeepSeek:
         systemApiKey = serverConfig.deepseekApiKey;
+      break;
+    case ModelProvider.SebAI:
+      systemApiKey = serverConfig.sebaiApiKey;
         break;
       case ModelProvider.XAI:
         systemApiKey = serverConfig.xaiApiKey;
