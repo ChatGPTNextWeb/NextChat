@@ -29,6 +29,7 @@ export const MOONSHOT_BASE_URL = "https://api.moonshot.ai";
 export const IFLYTEK_BASE_URL = "https://spark-api-open.xf-yun.com";
 
 export const DEEPSEEK_BASE_URL = "https://api.deepseek.com";
+export const SEBAI_BASE_URL = "https://sebaioffical.lovable.app/api/sebaiapi";
 
 export const XAI_BASE_URL = "https://api.x.ai";
 
@@ -132,6 +133,7 @@ export enum ServiceProvider {
   XAI = "XAI",
   ChatGLM = "ChatGLM",
   DeepSeek = "DeepSeek",
+  SebAI = "SebAI",
   SiliconFlow = "SiliconFlow",
   "302.AI" = "302.AI",
 }
@@ -159,6 +161,7 @@ export enum ModelProvider {
   XAI = "XAI",
   ChatGLM = "ChatGLM",
   DeepSeek = "DeepSeek",
+  SebAI = "SebAI",
   SiliconFlow = "SiliconFlow",
   "302.AI" = "302.AI",
 }
@@ -837,7 +840,14 @@ export const DEFAULT_MODELS = [
     available: true,
     sorted: seq++,
     provider: {
-      id: "moonshot",
+      id: "sebai",
+    providerName: "SebAI",
+    providerType: "sebai",
+    sorted: 16,
+    modelProvider: ModelProvider.SebAI,
+  },
+  {
+    id: "moonshot",
       providerName: "Moonshot",
       providerType: "moonshot",
       sorted: 9,
