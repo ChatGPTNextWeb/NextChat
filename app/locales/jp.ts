@@ -413,7 +413,7 @@ const jp: PartialLocaleType = {
           SubTitle: "カスタムはサポートしていません、.env設定に進んでください",
         },
       },
-    ByteDance: {
+      ByteDance: {
         ApiKey: {
           Title: "APIキー",
           SubTitle: "カスタムByteDance APIキーを使用",
@@ -517,7 +517,7 @@ const jp: PartialLocaleType = {
           SubTitle: "例：",
         },
       },
-    AI302: {
+      AI302: {
         ApiKey: {
           Title: "APIキー",
           SubTitle: "カスタム302.AI APIキーを使用",
