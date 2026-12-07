@@ -73,8 +73,8 @@ export const useSyncStore = createPersistStore(
       try {
         const remoteState = JSON.parse(rawContent) as AppState;
         const localState = getLocalAppState();
-        mergeAppState(localState, remoteState);
-        setLocalAppState(localState);
+        const mergedState = mergeAppState(localState, remoteState);
+        setLocalAppState(mergedState);
         location.reload();
       } catch (e) {
         console.error("[Import]", e);
@@ -103,18 +103,17 @@ export const useSyncStore = createPersistStore(
           );
           return;
         } else {
-          const parsedRemoteState = JSON.parse(
-            await client.get(config.username),
-          ) as AppState;
-          mergeAppState(localState, parsedRemoteState);
-          setLocalAppState(localState);
+          const parsedRemoteState = JSON.parse(remoteState) as AppState;
+          const mergedState = mergeAppState(localState, parsedRemoteState);
+          setLocalAppState(mergedState);
+          await client.set(config.username, JSON.stringify(mergedState));
+          this.markSyncTime();
+          return;
         }
       } catch (e) {
         console.log("[Sync] failed to get remote state", e);
         throw e;
       }
-
-      await client.set(config.username, JSON.stringify(localState));
 
       this.markSyncTime();
     },
