@@ -184,9 +184,9 @@ Your openai api key, join multiple api keys with comma.
 
 > Default: `https://api.openai.com`
 
-> Examples: `http://your-openai-proxy.com`
+> Examples: `http://your-openai-proxy.com`, `https://api.inference.net`
 
-Override openai api request base url.
+Override openai api request base url. NextChat appends `/v1/chat/completions` automatically, so omit a trailing `/v1` when connecting to OpenAI-compatible providers such as [Inference.net](https://inference.net/) (for example `BASE_URL=https://api.inference.net`, `OPENAI_API_KEY=<your-key>`, and `CUSTOM_MODELS=+moonshotai/kimi-k3.1-pro,+deepseek-v4.1-flash,+glm-5.3`; full model catalog at `https://inference.net/models.json`).
 
 ### `OPENAI_ORG_ID` (optional)
 
