@@ -445,6 +445,22 @@ const da: PartialLocaleType = {
           SubTitle: "F.eks.: ",
         },
       },
+      Vuto: {
+        ApiKey: {
+          Title: "Vuto-nøgle",
+          SubTitle: "Din egen Vuto-nøgle",
+          Placeholder: "Vuto API Key",
+        },
+        Endpoint: {
+          Title: "Adresse",
+          SubTitle: "F.eks.: ",
+        },
+        Console: {
+          Title: "Hent en nøgle",
+          SubTitle: "Opret og styr dine nøgler i Vuto-konsollen",
+          Link: "vuto.ai/console/keys",
+        },
+      },
       ChatGLM: {
         ApiKey: {
           Title: "ChatGLM-nøgle",
