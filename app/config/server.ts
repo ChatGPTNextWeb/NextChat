@@ -80,6 +80,10 @@ declare global {
       XAI_URL?: string;
       XAI_API_KEY?: string;
 
+      // vuto only
+      VUTO_URL?: string;
+      VUTO_API_KEY?: string;
+
       // chatglm only
       CHATGLM_URL?: string;
       CHATGLM_API_KEY?: string;
@@ -165,6 +169,7 @@ export const getServerSideConfig = () => {
   const isIflytek = !!process.env.IFLYTEK_API_KEY;
   const isDeepSeek = !!process.env.DEEPSEEK_API_KEY;
   const isXAI = !!process.env.XAI_API_KEY;
+  const isVuto = !!process.env.VUTO_API_KEY;
   const isChatGLM = !!process.env.CHATGLM_API_KEY;
   const isSiliconFlow = !!process.env.SILICONFLOW_API_KEY;
   const isAI302 = !!process.env.AI302_API_KEY;
@@ -237,6 +242,10 @@ export const getServerSideConfig = () => {
     isXAI,
     xaiUrl: process.env.XAI_URL,
     xaiApiKey: getApiKey(process.env.XAI_API_KEY),
+
+    isVuto,
+    vutoUrl: process.env.VUTO_URL,
+    vutoApiKey: getApiKey(process.env.VUTO_API_KEY),
 
     isChatGLM,
     chatglmUrl: process.env.CHATGLM_URL,
