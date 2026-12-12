@@ -4,6 +4,7 @@ import {
   ApiPath,
   OPENAI_BASE_URL,
   DEFAULT_MODELS,
+  NATIVE_OPENAI_SUMMARIZE_MODEL,
   OpenaiPath,
   Azure,
   REQUEST_TIMEOUT_MS,
@@ -16,7 +17,11 @@ import {
   useChatStore,
   usePluginStore,
 } from "@/app/store";
-import { collectModelsWithDefaultModel } from "@/app/utils/model";
+import {
+  collectModelsWithDefaultModel,
+  isNativeOpenAIChatPath,
+} from "@/app/utils/model";
+import { usesNativeOpenAIProxy } from "@/app/store/access";
 import {
   preProcessImageContent,
   uploadImage,
@@ -61,10 +66,11 @@ export interface RequestPayload {
   }[];
   stream?: boolean;
   model: string;
-  temperature: number;
-  presence_penalty: number;
-  frequency_penalty: number;
-  top_p: number;
+  temperature?: number;
+  presence_penalty?: number;
+  frequency_penalty?: number;
+  top_p?: number;
+  reasoning_effort?: "none";
   max_tokens?: number;
   max_completion_tokens?: number;
 }
@@ -119,6 +125,13 @@ export class ChatGPTApi implements LLMApi {
 
     // try rebuild url, when using cloudflare ai gateway in client
     return cloudflareAIGatewayUrl([baseUrl, path].join("/"));
+  }
+
+  usesNativeChatEndpoint() {
+    return isNativeOpenAIChatPath(
+      this.path(OpenaiPath.ChatPath),
+      usesNativeOpenAIProxy(),
+    );
   }
 
   async extractMessage(res: any) {
@@ -265,8 +278,6 @@ export class ChatGPTApi implements LLMApi {
       }
     }
 
-    console.log("[Request] openai payload: ", requestPayload);
-
     const shouldStream = !isDalle3 && !!options.config.stream;
     const controller = new AbortController();
     options.onController?.(controller);
@@ -303,6 +314,28 @@ export class ChatGPTApi implements LLMApi {
           isDalle3 ? OpenaiPath.ImagePath : OpenaiPath.ChatPath,
         );
       }
+      if (
+        "messages" in requestPayload &&
+        modelConfig.providerName === ServiceProvider.OpenAI &&
+        modelConfig.model === NATIVE_OPENAI_SUMMARIZE_MODEL &&
+        isNativeOpenAIChatPath(chatPath, usesNativeOpenAIProxy())
+      ) {
+        const { messages, stream, model } = requestPayload;
+        requestPayload = {
+          messages,
+          stream,
+          model,
+          reasoning_effort: "none",
+          ...(modelConfig.max_tokens > 0 && {
+            max_completion_tokens: Math.min(
+              modelConfig.max_tokens,
+              128_000,
+            ),
+          }),
+        };
+      }
+      console.log("[Request] openai payload: ", requestPayload);
+
       if (shouldStream) {
         let index = -1;
         const [tools, funcs] = usePluginStore

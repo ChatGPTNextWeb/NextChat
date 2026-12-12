@@ -13,6 +13,7 @@ import type {
   RequestMessage,
 } from "../client/api";
 import { getClientApi } from "../client/api";
+import { ChatGPTApi } from "../client/platforms/openai";
 import { ChatControllerPool } from "../client/controller";
 import { showToast } from "../components/ui-lib";
 import {
@@ -24,6 +25,7 @@ import {
   KnowledgeCutOffDate,
   MCP_SYSTEM_TEMPLATE,
   MCP_TOOLS_TEMPLATE,
+  NATIVE_OPENAI_SUMMARIZE_MODEL,
   ServiceProvider,
   StoreKey,
   SUMMARIZE_MODEL,
@@ -123,7 +125,7 @@ function getSummarizeModel(
   currentModel: string,
   providerName: string,
 ): string[] {
-  // if it is using gpt-* models, force to use 4o-mini to summarize
+  // Use a low-cost summary model where the configured provider supports it.
   if (currentModel.startsWith("gpt") || currentModel.startsWith("chatgpt")) {
     const configStore = useAppConfig.getState();
     const accessStore = useAccessStore.getState();
@@ -132,9 +134,19 @@ function getSummarizeModel(
       [configStore.customModels, accessStore.customModels].join(","),
       accessStore.defaultModel,
     );
-    const summarizeModel = allModel.find(
-      (m) => m.name === SUMMARIZE_MODEL && m.available,
-    );
+    const nativeSummary =
+      providerName === ServiceProvider.OpenAI &&
+      new ChatGPTApi().usesNativeChatEndpoint()
+        ? allModel.find(
+            (m) =>
+              m.name === NATIVE_OPENAI_SUMMARIZE_MODEL &&
+              m.available &&
+              m.provider?.providerName === ServiceProvider.OpenAI,
+          )
+        : undefined;
+    const summarizeModel =
+      nativeSummary ??
+      allModel.find((m) => m.name === SUMMARIZE_MODEL && m.available);
     if (summarizeModel) {
       return [
         summarizeModel.name,
