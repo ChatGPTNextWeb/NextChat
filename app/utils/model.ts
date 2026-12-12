@@ -1,5 +1,29 @@
-import { DEFAULT_MODELS, ServiceProvider } from "../constant";
+import {
+  ApiPath,
+  DEFAULT_MODELS,
+  OPENAI_BASE_URL,
+  OpenaiPath,
+  ServiceProvider,
+} from "../constant";
 import { LLMModel } from "../client/api";
+
+// Match how the proxy builds its OpenAI URL without exposing BASE_URL.
+export function isNativeOpenAIProxyBase(baseURL?: string) {
+  const base = baseURL || OPENAI_BASE_URL;
+  const withScheme = base.startsWith("http") ? base : `https://${base}`;
+  return withScheme.replace(/\/$/, "") === OPENAI_BASE_URL;
+}
+
+export function isNativeOpenAIChatPath(
+  path: string,
+  proxyUsesNativeOpenAI: boolean,
+) {
+  return (
+    path === `${OPENAI_BASE_URL}/${OpenaiPath.ChatPath}` ||
+    (proxyUsesNativeOpenAI &&
+      path === `${ApiPath.OpenAI}/${OpenaiPath.ChatPath}`)
+  );
+}
 
 const CustomSeq = {
   val: -1000, //To ensure the custom model located at front, start from -1000, refer to constant.ts
