@@ -376,6 +376,14 @@ SiliconFlow API URL.
 
 302.AI API URL.
 
+### `WOWROUTER_API_KEY` (optional)
+
+WowRouter API Key.
+
+### `WOWROUTER_URL` (optional)
+
+WowRouter API URL.
+
 ## Requirements
 
 NodeJS >= 18, Docker >= 20

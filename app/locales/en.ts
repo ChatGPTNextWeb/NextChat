@@ -553,6 +553,17 @@ const en: LocaleType = {
           SubTitle: "Example: ",
         },
       },
+      WowRouter: {
+        ApiKey: {
+          Title: "WowRouter API Key",
+          SubTitle: "Use a custom WowRouter API Key",
+          Placeholder: "WowRouter API Key",
+        },
+        Endpoint: {
+          Title: "Endpoint Address",
+          SubTitle: "Example: ",
+        },
+      },
     },
 
     Model: "Model",
