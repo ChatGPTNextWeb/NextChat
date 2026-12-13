@@ -37,6 +37,7 @@ export const CHATGLM_BASE_URL = "https://open.bigmodel.cn";
 export const SILICONFLOW_BASE_URL = "https://api.siliconflow.cn";
 
 export const AI302_BASE_URL = "https://api.302.ai";
+export const WOWROUTER_BASE_URL = "https://api.wowrouter.org";
 
 export const CACHE_URL_PREFIX = "/api/cache";
 export const UPLOAD_URL = `${CACHE_URL_PREFIX}/upload`;
@@ -75,6 +76,7 @@ export enum ApiPath {
   DeepSeek = "/api/deepseek",
   SiliconFlow = "/api/siliconflow",
   "302.AI" = "/api/302ai",
+  WowRouter = "/api/wowrouter",
 }
 
 export enum SlotID {
@@ -134,6 +136,7 @@ export enum ServiceProvider {
   DeepSeek = "DeepSeek",
   SiliconFlow = "SiliconFlow",
   "302.AI" = "302.AI",
+  WowRouter = "WowRouter",
 }
 
 // Google API safety settings, see https://ai.google.dev/gemini-api/docs/safety-settings
@@ -161,6 +164,7 @@ export enum ModelProvider {
   DeepSeek = "DeepSeek",
   SiliconFlow = "SiliconFlow",
   "302.AI" = "302.AI",
+  WowRouter = "WowRouter",
 }
 
 export const Stability = {
@@ -276,6 +280,12 @@ export const AI302 = {
   ChatPath: "v1/chat/completions",
   EmbeddingsPath: "jina/v1/embeddings",
   ListModelPath: "v1/models?llm=1",
+};
+
+export const WowRouter = {
+  ExampleEndpoint: WOWROUTER_BASE_URL,
+  ChatPath: "v1/chat/completions",
+  ListModelPath: "v1/models",
 };
 
 export const DEFAULT_INPUT_TEMPLATE = `{{input}}`; // input / time / model / lang
@@ -742,6 +752,23 @@ const ai302Models = [
   "gemini-2.5-pro",
 ];
 
+const wowrouterModels = [
+  "anthropic/claude-sonnet-5.5",
+  "anthropic/claude-opus-5.5",
+  "google/gemini-4-carbon",
+  "z-ai/glm-5.4",
+  "x-ai/grok-4.7",
+  "moonshotai/kimi-k3.1-pro",
+  "deepseek/deepseek-v4-pro-0813",
+  "minimax/minimax-m4",
+  "deepseek/deepseek-v4.1-flash-free",
+  "moonshotai/kimi-k3.1-pro:free",
+  "mistralai/mistral-large-4-0:free",
+  "nvidia/nemotron-3-ultra-550b-a55b:free",
+  "nvidia/nemotron-3.5-lightning:free",
+  "meta/muse-ember-1.1:free",
+];
+
 let seq = 1000; // 内置的模型序号生成器从1000开始
 export const DEFAULT_MODELS = [
   ...openaiModels.map((name) => ({
@@ -907,6 +934,17 @@ export const DEFAULT_MODELS = [
       providerName: "302.AI",
       providerType: "ai302",
       sorted: 15,
+    },
+  })),
+  ...wowrouterModels.map((name) => ({
+    name,
+    available: true,
+    sorted: seq++,
+    provider: {
+      id: "wowrouter",
+      providerName: "WowRouter",
+      providerType: "wowrouter",
+      sorted: 16,
     },
   })),
 ] as const;
