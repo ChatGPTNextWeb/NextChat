@@ -376,6 +376,14 @@ SiliconFlow API URL.
 
 302.AI API URL.
 
+### `NODECODE_API_KEY` (optional)
+
+[Nodecode](https://nodecode.ai/cyber) API Key.
+
+### `NODECODE_URL` (optional)
+
+Nodecode API URL (default: `https://api.nodecode.ai`).
+
 ## Requirements
 
 NodeJS >= 18, Docker >= 20
