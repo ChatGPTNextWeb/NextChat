@@ -297,6 +297,13 @@ const tr: PartialLocaleType = {
     },
 
     Access: {
+      Bedrock: {
+        Key: "Bedrock API anahtarı",
+        Hint: "Sunucunun anahtarını veya IAM kimlik bilgilerini kullanmak için boş bırakın.",
+        Region: "AWS Bölgesi",
+        Server: "NextChat sunucusu",
+        Refresh: "Modelleri yenile",
+      },
       SaasStart: {
         Title: "NextChat AI kullanın",
         Label: "(En maliyet etkin çözüm)",
@@ -312,8 +319,7 @@ const tr: PartialLocaleType = {
       },
       CustomEndpoint: {
         Title: "Özelleştirilmiş API",
-        SubTitle:
-          "Özelleştirilmiş Azure veya OpenAI hizmeti kullanmak ister misiniz?",
+        SubTitle: "Model sağlayıcısını ve kimlik bilgilerini yapılandırın",
       },
       Provider: {
         Title: "Model Sağlayıcısı",

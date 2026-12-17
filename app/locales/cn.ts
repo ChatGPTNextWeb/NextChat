@@ -310,6 +310,13 @@ const cn = {
     },
 
     Access: {
+      Bedrock: {
+        Key: "Bedrock API 密钥",
+        Hint: "留空可使用服务器配置的 API 密钥或 IAM 凭证。",
+        Region: "AWS 区域",
+        Server: "NextChat 服务器",
+        Refresh: "刷新模型",
+      },
       SaasStart: {
         Title: "使用 NextChat AI",
         Label: "（性价比最高的方案）",
@@ -323,7 +330,7 @@ const cn = {
       },
       CustomEndpoint: {
         Title: "自定义接口",
-        SubTitle: "是否使用自定义 Azure 或 OpenAI 服务",
+        SubTitle: "配置模型服务商及其凭证",
       },
       Provider: {
         Title: "模型服务商",

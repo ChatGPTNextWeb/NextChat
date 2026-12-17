@@ -286,6 +286,9 @@ export function isVisionModel(model: string) {
   if (envVisionModels?.includes(model)) {
     return true;
   }
+  if (/^(runtime|mantle)\/(converse|invoke|messages|responses|chat)\//.test(model)) {
+    return !model.includes("gpt-oss");
+  }
   return (
     !EXCLUDE_VISION_MODEL_REGEXES.some((regex) => regex.test(model)) &&
     VISION_MODEL_REGEXES.some((regex) => regex.test(model))
@@ -334,6 +337,7 @@ export function supportsCustomSize(model: string): boolean {
 
 export function showPlugins(provider: ServiceProvider, model: string) {
   if (
+    provider == ServiceProvider.Bedrock ||
     provider == ServiceProvider.OpenAI ||
     provider == ServiceProvider.Azure ||
     provider == ServiceProvider.Moonshot ||
