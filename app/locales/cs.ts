@@ -294,6 +294,13 @@ const cs: PartialLocaleType = {
     },
 
     Access: {
+      Bedrock: {
+        Key: "Klíč API Bedrock",
+        Hint: "Pro použití klíče nebo přihlašovacích údajů IAM serveru ponechte pole prázdné.",
+        Region: "Oblast AWS",
+        Server: "Server NextChat",
+        Refresh: "Aktualizovat modely",
+      },
       SaasStart: {
         Title: "Použití NextChat AI",
         Label: "(Nejlepší nákladově efektivní řešení)",
@@ -309,7 +316,7 @@ const cs: PartialLocaleType = {
       },
       CustomEndpoint: {
         Title: "Vlastní rozhraní",
-        SubTitle: "Použít vlastní Azure nebo OpenAI službu",
+        SubTitle: "Nastavit poskytovatele modelu a přihlašovací údaje",
       },
       Provider: {
         Title: "Poskytovatel modelu",

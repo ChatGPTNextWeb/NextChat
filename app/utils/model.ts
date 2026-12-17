@@ -17,7 +17,9 @@ const CustomSeq = {
 
 const customProvider = (providerName: string) => ({
   id: providerName.toLowerCase(),
-  providerName: providerName,
+  providerName: providerName.toLowerCase() === "bedrock"
+    ? ServiceProvider.Bedrock
+    : providerName,
   providerType: "custom",
   sorted: CustomSeq.next(providerName),
 });
@@ -143,6 +145,7 @@ export function collectModelTableWithDefaultModel(
   let modelTable = collectModelTable(models, customModels);
   if (defaultModel && defaultModel !== "") {
     if (defaultModel.includes("@")) {
+      defaultModel = defaultModel.replace(/@bedrock$/i, "@bedrock");
       if (defaultModel in modelTable) {
         modelTable[defaultModel].isDefault = true;
       }
