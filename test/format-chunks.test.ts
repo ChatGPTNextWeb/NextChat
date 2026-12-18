@@ -20,16 +20,43 @@ describe("chunks", () => {
   test("splits on spaces so no word is cut in half", () => {
     // maxBytes small enough to force a split at the space boundary
     const result = [...chunks("hello world", 5)];
-    expect(result).toEqual(["hello", "world"]);
+    expect(result).toEqual(["hello", " ", "world"]);
   });
 
-  test("concatenating the pieces reproduces the original words", () => {
+  test("concatenating the pieces reproduces the original exactly", () => {
     const input = "the quick brown fox jumps over the lazy dog";
     const result = [...chunks(input, 8)];
     // every produced chunk is non-empty
     expect(result.every((c) => c.length > 0)).toBe(true);
-    // spaces were the only thing dropped between chunks
-    expect(result.join(" ")).toBe(input);
+    // Upstash sync reassembles its payload with join(""), so the
+    // round trip has to be lossless, spaces included
+    expect(result.join("")).toBe(input);
+  });
+
+  test("round-trips a JSON payload without losing spaces", () => {
+    const input = JSON.stringify({
+      msg: "hello world this is a synced chat message",
+    });
+    const result = [...chunks(input, 20)];
+    expect(result.join("")).toBe(input);
+  });
+
+  test("round-trips leading and repeated spaces", () => {
+    for (const input of [" hello world again", "a  b  c  d  e"]) {
+      expect([...chunks(input, 5)].join("")).toBe(input);
+    }
+  });
+
+  test("never emits a chunk larger than maxBytes for a long space-free run", () => {
+    // synced data can contain long base64 images with no spaces at
+    // all; one oversized chunk would exceed the Upstash request limit
+    const input = "data:image/png;base64," + "Ab3+/=".repeat(200);
+    const result = [...chunks(input, 100)];
+    const encoder = new TextEncoder();
+    expect(
+      result.every((c) => encoder.encode(c).length <= 100),
+    ).toBe(true);
+    expect(result.join("")).toBe(input);
   });
 
   test("never splits in the middle of a multi-byte character", () => {
