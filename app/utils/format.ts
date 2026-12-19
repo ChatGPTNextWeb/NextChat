@@ -1,7 +1,14 @@
 export function prettyObject(msg: any) {
   const obj = msg;
   if (typeof msg !== "string") {
-    msg = JSON.stringify(msg, null, "  ");
+    try {
+      msg = JSON.stringify(msg, null, "  ");
+    } catch {
+      msg = undefined;
+    }
+    if (msg === undefined) {
+      msg = String(obj);
+    }
   }
   if (msg === "{}") {
     return obj.toString();
