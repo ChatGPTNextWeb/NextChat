@@ -17,4 +17,13 @@ describe("prettyObject", () => {
     const already = "```json\n{}\n```";
     expect(prettyObject(already)).toBe(already);
   });
+
+  test("does not throw for values JSON cannot stringify", () => {
+    expect(prettyObject(undefined)).toBe("```json\nundefined\n```");
+    expect(prettyObject(10n)).toBe("```json\n10\n```");
+    const circular: any = { a: 1 };
+    circular.self = circular;
+    expect(() => prettyObject(circular)).not.toThrow();
+    expect(prettyObject(circular)).toContain("[object Object]");
+  });
 });
