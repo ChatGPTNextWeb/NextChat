@@ -66,6 +66,8 @@ export const usePromptStore = createPersistStore(
         prompts: prompts,
       }));
 
+      SearchService.add(prompt);
+
       return prompt.id!;
     },
 
