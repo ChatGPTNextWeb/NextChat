@@ -723,6 +723,7 @@ const cn = {
     Name: "面具",
     Page: {
       Title: "预设角色面具",
+      LoadError: "无法加载内置面具。",
       SubTitle: (count: number) => `${count} 个预设角色定义`,
       Search: "搜索角色面具",
       Create: "新建",
