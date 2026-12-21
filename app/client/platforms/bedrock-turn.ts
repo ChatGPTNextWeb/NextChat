@@ -1,4 +1,6 @@
 import type { ChatMessageTool } from "../../store/chat";
+import { bedrockEvents } from "../../bedrock-sse";
+import { validateToolCalls } from "../../bedrock";
 
 type ToolCall = ChatMessageTool & {
   function: { name: string; arguments: string };
@@ -7,10 +9,18 @@ type ToolCall = ChatMessageTool & {
 export interface BedrockTurn {
   content: string;
   calls: ToolCall[];
+  // Opaque continuation data stays within this plugin loop, outside chat history.
+  replay?: unknown[];
 }
 
-/** Collect a complete turn before dispatching any plugin. Truncated JSON or
- * an interrupted SSE response cannot cause a partially read call to run. */
+async function* bytes(reader: ReadableStreamDefaultReader<Uint8Array>) {
+  while (true) {
+    const part = await reader.read();
+    if (part.done) return;
+    yield part.value;
+  }
+}
+
 export async function readBedrockTurn(
   response: Response,
   stream: boolean,
@@ -18,11 +28,18 @@ export async function readBedrockTurn(
 ): Promise<BedrockTurn> {
   let content = "";
   let finish = "";
+  let replay: unknown[] | undefined;
   const calls = new Map<number, ToolCall>();
 
-  function receive(choice: any) {
-    const delta = choice?.delta ?? choice?.message;
-    if (choice?.finish_reason) finish = choice.finish_reason;
+  function receive(event: any) {
+    if (event.error)
+      throw new Error(event.error.message ?? "Bedrock stream error");
+    const choice = event.choices?.[0];
+    if (!choice) return;
+    if (finish) throw new Error("Unexpected data after Bedrock finish");
+    const delta = choice.delta ?? choice.message;
+    if (choice.finish_reason) finish = choice.finish_reason;
+    if (delta?.bedrock_replay) replay = delta.bedrock_replay;
     if (delta?.content) {
       content += delta.content;
       onText(delta.content);
@@ -34,54 +51,55 @@ export async function readBedrockTurn(
         type: "function",
         function: { name: "", arguments: "" },
       };
-      if (part.id) call.id = part.id;
+      if (part.id) {
+        if (call.id) throw new Error("Duplicate Bedrock tool index");
+        call.id = part.id;
+      }
       call.function.name += part.function?.name ?? "";
-      call.function.arguments += part.function?.arguments ?? "";
+      if (part.function && "arguments" in part.function) {
+        if (typeof part.function.arguments !== "string")
+          throw new Error("Invalid tool arguments");
+        call.function.arguments += part.function.arguments;
+      }
       calls.set(index, call);
     }
   }
 
   if (!stream) {
-    receive((await response.json()).choices?.[0]);
+    receive(await response.json());
   } else {
     if (!response.body) throw new Error("Missing Bedrock stream");
     const reader = response.body.getReader();
-    const decoder = new TextDecoder();
-    let pending = "";
     let done = false;
     try {
-      while (!done) {
-        const part = await reader.read();
-        if (part.done) throw new Error("Interrupted Bedrock stream");
-        const lines = (
-          pending + decoder.decode(part.value, { stream: true })
-        ).split("\n");
-        pending = lines.pop() ?? "";
-        for (const line of lines) {
-          if (!line.startsWith("data:")) continue;
-          const value = line.slice(5).trim();
-          if (value === "[DONE]") {
-            done = true;
-            break;
-          }
-          if (value) receive(JSON.parse(value).choices?.[0]);
+      for await (const event of bedrockEvents(bytes(reader))) {
+        if (event.trim() === "[DONE]") {
+          done = true;
+          break;
         }
+        if (event) receive(JSON.parse(event));
       }
+      if (!done) throw new Error("Interrupted Bedrock stream");
     } finally {
+      await reader.cancel().catch(() => undefined);
       reader.releaseLock();
     }
   }
 
-  const tools = [...calls.values()];
-  if (tools.length && finish !== "tool_calls")
-    throw new Error("Incomplete Bedrock tool call");
-  for (const call of tools) {
-    if (!call.id || !call.function.name)
-      throw new Error("Missing Bedrock tool identity");
-    const args = JSON.parse(call.function.arguments || "{}");
-    if (!args || typeof args !== "object" || Array.isArray(args))
-      throw new Error("Invalid tool arguments");
-  }
+  if (finish === "length")
+    throw new Error("Bedrock output token limit reached");
+  if (finish === "content_filter")
+    throw new Error("Bedrock blocked the response");
+  const tools = [...calls.keys()]
+    .sort((a, b) => a - b)
+    .map((index) => calls.get(index)!);
+  if (finish !== (tools.length ? "tool_calls" : "stop"))
+    throw new Error(
+      tools.length
+        ? "Incomplete Bedrock tool call"
+        : "Incomplete Bedrock response",
+    );
+  validateToolCalls(tools);
   if (!content && !tools.length) throw new Error("Empty Bedrock response");
-  return { content, calls: tools };
+  return { content, calls: tools, replay };
 }

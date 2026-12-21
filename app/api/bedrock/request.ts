@@ -3,6 +3,8 @@ import type { Route } from "./target";
 // JSON at the boundary with the Chat Completions client and model-specific APIs.
 export type Wire = Record<string, any>;
 
+export class InvalidRequest extends Error {}
+
 function imageData(url: string) {
   const match =
     /^data:image\/(png|jpeg|gif|webp);base64,([A-Za-z0-9+/=\s]+)$/.exec(url);
@@ -58,8 +60,16 @@ function nativeMessages(chat: Wire, converse: boolean): Wire {
       continue;
     }
     const role = item.role === "tool" ? "user" : item.role;
+    if (role === "assistant" && item.bedrock_replay) {
+      messages.push({ role, content: item.bedrock_replay });
+      continue;
+    }
     let content = parts(item.content, converse);
+    if (converse && item.tool_calls?.length)
+      content = content.filter((part) => part.text == null || part.text.trim());
     if (item.role === "tool") {
+      if (converse && !content.some((part) => part.image || part.text?.trim()))
+        content = [{ text: "(empty tool result)" }];
       content = [
         converse
           ? { toolResult: { toolUseId: item.tool_call_id, content } }
@@ -116,6 +126,10 @@ function responses(chat: Wire): Wire {
   const input: Wire[] = [];
   for (const item of chat.messages) {
     const { role, content } = item;
+    if (role === "assistant" && item.bedrock_replay) {
+      input.push(...item.bedrock_replay);
+      continue;
+    }
     if (role === "tool") {
       input.push({
         type: "function_call_output",
@@ -184,9 +198,23 @@ export function requestBody(route: Route, chat: Wire): Wire {
   }
   if (api === "responses") {
     const body = responses(chat);
-    if (budget) body.max_output_tokens = Math.max(budget, 16);
+    if (chat.stop != null)
+      throw new InvalidRequest("Responses does not support stop sequences");
+    if (budget != null && budget < 16)
+      throw new InvalidRequest("Responses needs at least 16 output tokens");
+    if (budget) body.max_output_tokens = budget;
+    if (chat.temperature != null) body.temperature = chat.temperature;
+    if (chat.top_p != null) body.top_p = chat.top_p;
     return { ...body, model, stream };
   }
+  if (
+    model.includes("anthropic.claude") &&
+    chat.temperature != null &&
+    chat.top_p != null
+  )
+    throw new InvalidRequest(
+      "Choose temperature or top-p for Claude. Reset the other slider to its default.",
+    );
   const converse = nova || api === "converse";
   const body = nativeMessages(chat, converse);
   if (converse) {
@@ -199,6 +227,8 @@ export function requestBody(route: Route, chat: Wire): Wire {
     if (nova) body.schemaVersion = "messages-v1";
   } else {
     body.max_tokens = budget || 4096;
+    if (chat.temperature != null) body.temperature = chat.temperature;
+    if (chat.top_p != null) body.top_p = chat.top_p;
     if (chat.stop) body.stop_sequences = [chat.stop].flat();
     if (api === "invoke") body.anthropic_version = "bedrock-2023-05-31";
     else Object.assign(body, { model, stream });

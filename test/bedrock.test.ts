@@ -57,8 +57,8 @@ describe("Bedrock routing", () => {
   it.each([
     [
       runtime,
-      "invoke/anthropic.fixture:0",
-      "/model/anthropic.fixture%3A0/invoke",
+      "invoke/anthropic.claude-fixture:0",
+      "/model/anthropic.claude-fixture%3A0/invoke",
     ],
     [
       runtime,
@@ -79,7 +79,7 @@ describe("Bedrock routing", () => {
         ? [{ type: "message", content: [{ text: "OK" }] }]
         : { message: { content: [{ text: "OK" }] } },
       content: [{ type: "text", text: "OK" }],
-      choices: [{ message: { content: "OK" } }],
+      choices: [{ finish_reason: "stop", message: { content: "OK" } }],
       status: "completed",
       stop_reason: "end_turn",
       stopReason: "end_turn",
@@ -177,7 +177,7 @@ describe("Bedrock routing", () => {
     expect(anthropic.messages[2].content[0].tool_use_id).toBe("call-a");
   });
 
-  it.each(["converse/amazon.fixture", "invoke/anthropic.fixture"])(
+  it.each(["converse/amazon.fixture", "invoke/anthropic.claude-fixture"])(
     "decodes split event frames from %s",
     async (model) => {
       const codec = new EventStreamCodec(toUtf8, fromUtf8);
@@ -196,11 +196,16 @@ describe("Bedrock routing", () => {
       const parts = model.startsWith("invoke/")
         ? [
             chunk({ type: "content_block_delta", delta: { text: "蓝" } }),
+            chunk({
+              type: "message_delta",
+              delta: { stop_reason: "end_turn" },
+            }),
             chunk({ type: "message_stop" }),
           ]
         : [
             frame("contentBlockDelta", { delta: { text: "蓝" } }),
             frame("messageStop", { stopReason: "end_turn" }),
+            frame("metadata", { usage: { inputTokens: 1, outputTokens: 1 } }),
           ];
       const stream = new ReadableStream({
         start(c) {
@@ -268,7 +273,8 @@ describe("Bedrock routing", () => {
               JSON.stringify({ choices: [{ delta: { content } }] }) +
               "\n\n",
           )
-          .join("") + "data: [DONE]\n\n",
+          .join("") +
+          'data: {"choices":[{"finish_reason":"stop","delta":{}}]}\n\ndata: [DONE]\n\n',
       ),
     );
     const chunks = [];
@@ -291,6 +297,6 @@ describe("Bedrock routing", () => {
           inferenceProfileSummaries: [{ inferenceProfileId: "us.base" }],
         }),
       );
-    expect(await bedrockModels(runtime)).toEqual(["base", "us.base"]);
+    expect((await bedrockModels(runtime)).ids).toEqual(["base", "us.base"]);
   });
 });

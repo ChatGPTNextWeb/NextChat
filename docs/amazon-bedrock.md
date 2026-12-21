@@ -20,11 +20,17 @@ A supplied personal key selects key authentication. NextChat never retries it as
 
 ## Desktop and static sites
 
+If your static site runs on a different origin, set `BEDROCK_ALLOWED_ORIGINS` on the **Node server** to the exact browser origin, including the port when needed. For example, use `BEDROCK_ALLOWED_ORIGINS=https://chat.example.com,http://localhost:3001`. Separate multiple origins with commas and omit trailing slashes. Restart the server. Allow `OPTIONS` and `POST` through your reverse proxy. Keep `CODE` enabled when sharing server credentials. Same-origin sites need no additional setting.
+
 Point **NextChat server** at a trusted deployment of this version, such as `https://nextchat.example.com`. Use the origin only. HTTP is accepted on loopback for local development. The server receives the request, its messages and any personal key. Use a private deployment and only send data you may share with that server and AWS. Never paste AWS access keys into the client.
 
 A static site or desktop bundle cannot host Next.js Server Actions or sign with the server's AWS identity. Static builds disable the local MCP Server Actions. NextChat plugins still use the chat client's tool loop. The regular server build retains its existing MCP access checks.
 
 ## Model selection
+
+Runtime discovery lists direct on-demand models and active system profiles separately. For [Claude Haiku 4.5](https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-anthropic-claude-haiku-4-5.html), use a geographic or global profile on Runtime. Use Converse for an opaque application profile when the Invoke model family is unknown. For GPT-OSS, choose Runtime Chat or Mantle Chat or Responses. Runtime Responses requires a compatible model such as GPT-5.4.
+
+If profile discovery fails or reaches its pagination limit, the picker keeps usable results and shows a warning. Check `bedrock:ListInferenceProfiles` and the region, then refresh again. Include the AWS request ID in service error reports when available.
 
 The examples below use `us-east-1`. Choose a model your account can invoke in the selected region. The first two components select the service and API. NextChat removes them before sending the model ID to AWS. Keep the remaining ID intact, including any inference profile prefix or version suffix.
 
@@ -47,10 +53,16 @@ The server builds the regional AWS hostname, rejects redirects and signs request
 
 To select a manual ID in **Custom Models**, use a name like `runtime/converse/us.amazon.nova-lite-v1:0@bedrock`. The optional `CUSTOM_MODELS` server policy also applies to this route. For example, `-all,+runtime/converse/us.amazon.nova-lite-v1:0@bedrock` permits just this model. Keep the same name when setting `DEFAULT_MODEL`. The included GPT-OSS options are text-only.
 
+## Generation and plugins
+
+Chat uses the selected session's output limit and sampling settings. On Claude, change either temperature or top-p and leave the other slider at its default (0.5 and 1 respectively). For OpenAI GPT models the unchanged pair uses model defaults. Responses needs at least 16 output tokens and does not accept stop sequences.
+
+Only the foreground chat offers its selected plugins. Title and memory requests do not execute plugins. NextChat validates all calls before running a batch and reports interruptions, filtering and token limits. Increase the output limit if reasoning consumes the available budget. Signed or opaque reasoning returned during a tool round stays in the in-memory continuation and is excluded from visible chat history.
+
 ## Verify the integration
 
 ```sh
-yarn test:ci --runInBand test/bedrock.test.ts test/bedrock-client.test.ts test/bedrock-route.test.ts test/static-actions.test.ts
+yarn test:ci --runInBand test/bedrock*.test.ts test/static-actions.test.ts
 yarn build
 yarn export
 ```
@@ -63,4 +75,4 @@ BEDROCK_TEST_SURFACE=runtime-converse BEDROCK_TEST_STREAM=1 \
   node --import tsx scripts/bedrock-smoke.ts
 ```
 
-The script calls the Node handler directly in `us-east-1`. Use `runtime` or `mantle` followed by a hyphen and the API prefix. Use the raw model ID. Set `BEDROCK_TEST_STREAM=0` to verify regular output. Optional `BEDROCK_TEST_MODE` values include `image`, `tool` and `list`. The script sends only synthetic input and does not execute proposed tools.
+The script calls the Node handler directly in `us-east-1`. Use `runtime` or `mantle` followed by a hyphen and the API prefix. Use the raw model ID. Set `BEDROCK_TEST_STREAM=0` to verify regular output. Optional `BEDROCK_TEST_MODE` values include `image`, `tool`, `roundtrip` and `list`. The round trip makes two inference requests and verifies that the final answer includes a synthetic tool result. No real plugin runs.

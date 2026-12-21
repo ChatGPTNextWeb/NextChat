@@ -462,6 +462,7 @@ export const useChatStore = createPersistStore(
         // make request
         api.llm.chat({
           messages: sendMessages,
+          pluginIds: session.mask.plugin,
           config: { ...modelConfig, stream: true },
           onUpdate(message) {
             botMessage.streaming = true;
@@ -712,6 +713,7 @@ export const useChatStore = createPersistStore(
           api.llm.chat({
             messages: topicMessages,
             config: {
+              ...(providerName === ServiceProvider.Bedrock && modelConfig),
               model,
               stream: false,
               providerName,
@@ -777,6 +779,7 @@ export const useChatStore = createPersistStore(
             ),
             config: {
               ...modelcfg,
+              ...(providerName === ServiceProvider.Bedrock && { max_tokens }),
               stream: true,
               model,
               providerName,

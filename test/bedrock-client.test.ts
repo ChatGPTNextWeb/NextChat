@@ -3,7 +3,7 @@ import { getClientApi } from "../app/client/api";
 import { BedrockApi } from "../app/client/platforms/bedrock";
 import { BEDROCK_MODELS } from "../app/bedrock";
 import { ServiceProvider, StoreKey } from "../app/constant";
-import { useAccessStore, usePluginStore } from "../app/store";
+import { useAccessStore, useChatStore, usePluginStore } from "../app/store";
 import { isVisionModel, showPlugins } from "../app/utils";
 import { collectModelTableWithDefaultModel } from "../app/utils/model";
 
@@ -108,6 +108,7 @@ test("round-trips a plugin result with the original call ID on a non-streamed tu
   const done = jest.fn();
   const failed = jest.fn();
   await new BedrockApi().chat({
+    pluginIds: ["locate"],
     config: { model, providerName: ServiceProvider.Bedrock, stream: false },
     messages: [{ role: "user", content: "Locate Paris" }],
     onFinish: done,
@@ -145,7 +146,9 @@ test("uses an access code, never the OpenAI key, with server-side signing", asyn
   const mocked = jest.mocked(window.fetch);
   mocked.mockResolvedValueOnce({
     ok: true,
-    json: async () => ({ choices: [{ message: { content: "OK" } }] }),
+    json: async () => ({
+      choices: [{ finish_reason: "stop", message: { content: "OK" } }],
+    }),
   } as Response);
   const done = jest.fn();
   await new BedrockApi().chat({
@@ -157,4 +160,144 @@ test("uses an access code, never the OpenAI key, with server-side signing", asyn
   expect(
     new Headers(mocked.mock.calls.at(-1)![1]?.headers).get("authorization"),
   ).toBe("Bearer nk-fixture-code");
+});
+
+function pluginFixture() {
+  fakeAccess();
+  const fn = jest.fn(async () => ({ status: 200, data: "ok" }));
+  const registry = jest
+    .spyOn(usePluginStore.getState(), "getAsTools")
+    .mockReturnValue([
+      [
+        {
+          type: "function",
+          function: { name: "record", parameters: { type: "object" } },
+        },
+      ],
+      { record: fn },
+    ]);
+  return { fn, registry };
+}
+const call = (id: string, name = "record", args = "{}") => ({
+  id,
+  function: { name, arguments: args },
+});
+function reply(message: object, finish_reason: string) {
+  jest.mocked(window.fetch).mockResolvedValueOnce({
+    ok: true,
+    status: 200,
+    json: async () => ({ choices: [{ finish_reason, message }] }),
+  } as Response);
+}
+
+test.each([
+  [call("a"), call("a")],
+  [call("a"), call("b", "missing")],
+  [call("a"), call("b", "record", "{")],
+  [call("a"), call("b", "record", "[]")],
+])(
+  "validates the entire plugin batch before execution",
+  async (first, second) => {
+    const { fn } = pluginFixture();
+    reply({ tool_calls: [first, second] }, "tool_calls");
+    const failed = jest.fn();
+    await new BedrockApi().chat({
+      config: { model },
+      pluginIds: ["allowed"],
+      messages: [{ role: "user", content: "hello" }],
+      onFinish: jest.fn(),
+      onError: failed,
+    });
+    expect(failed).toHaveBeenCalledTimes(1);
+    expect(fn).not.toHaveBeenCalled();
+  },
+);
+
+test("uses the target session for title and memory without enabling plugins", async () => {
+  const { fn, registry } = pluginFixture();
+  const store = useChatStore.getState();
+  const active = store.currentSession();
+  jest
+    .spyOn(store, "currentSession")
+    .mockReturnValue({
+      ...active,
+      mask: { ...active.mask, plugin: ["active-only"] },
+    });
+  const target = {
+    ...active,
+    id: "target",
+    mask: {
+      ...active.mask,
+      plugin: [],
+      modelConfig: {
+        ...active.mask.modelConfig,
+        model,
+        providerName: ServiceProvider.Bedrock,
+        max_tokens: 1234,
+        temperature: 0,
+        top_p: 0.7,
+        compressMessageLengthThreshold: -1,
+        sendMemory: true,
+      },
+    },
+  };
+  reply({ tool_calls: [call("a")] }, "tool_calls");
+  reply({ content: "ok" }, "stop");
+  store.summarizeSession(true, target);
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  const requests = jest
+    .mocked(window.fetch)
+    .mock.calls.filter(([url]) => url === "/api/bedrock")
+    .map(([, init]) => JSON.parse(String(init?.body)));
+  expect(requests.map((r) => r.stream)).toEqual([false, true]);
+  for (const request of requests) {
+    expect(request).toMatchObject({
+      model,
+      max_tokens: 1234,
+      temperature: 0,
+      top_p: 0.7,
+    });
+    expect(request).not.toHaveProperty("tools");
+  }
+  expect(registry).not.toHaveBeenCalled();
+  expect(fn).not.toHaveBeenCalled();
+});
+
+test.each(["length", "content_filter", "", "unknown"])(
+  "interrupted text (%s) never triggers success",
+  async (reason) => {
+    fakeAccess();
+    reply({ content: "partial" }, reason);
+    const onFinish = jest.fn(),
+      onError = jest.fn();
+    await new BedrockApi().chat({
+      config: { model },
+      messages: [],
+      onFinish,
+      onError,
+    });
+    expect(onFinish).not.toHaveBeenCalled();
+    expect(onError).toHaveBeenCalledTimes(1);
+  },
+);
+
+test("carries opaque state only to the plugin follow-up", async () => {
+  const { fn } = pluginFixture();
+  const blocks = [{ type: "reasoning", encrypted_content: "private-fixture" }];
+  reply({ tool_calls: [call("a")], bedrock_replay: blocks }, "tool_calls");
+  reply({ content: "done" }, "stop");
+  const onFinish = jest.fn();
+  await new BedrockApi().chat({
+    config: { model: BEDROCK_MODELS[3], temperature: 0, top_p: 0.7 },
+    messages: [],
+    pluginIds: ["record"],
+    onFinish,
+  });
+  const body = JSON.parse(
+    String(jest.mocked(window.fetch).mock.calls.at(-1)?.[1]?.body),
+  );
+  expect(body.messages[0].bedrock_replay).toEqual(blocks);
+  expect(body).toMatchObject({ temperature: 0, top_p: 0.7 });
+  expect(fn).toHaveBeenCalledTimes(1);
+  expect(onFinish.mock.calls[0][0]).toBe("done");
 });

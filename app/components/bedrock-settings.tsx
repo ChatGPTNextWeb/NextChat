@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { BEDROCK_MODELS } from "../bedrock";
 import { useAccessStore, useAppConfig } from "../store";
 import { getClientConfig } from "../config/client";
 import { discoverBedrockModels } from "../client/platforms/bedrock";
@@ -14,16 +15,18 @@ export function BedrockSettings() {
   async function refresh(service: "runtime" | "mantle") {
     setBusy(true);
     try {
-      const models = await discoverBedrockModels(service);
+      const { models, warning } = await discoverBedrockModels(service);
       useAppConfig.getState().update((config) => {
-        const known = new Set(
-          config.models
-            .filter((m) => m.provider?.id === "bedrock")
-            .map((m) => m.name),
-        );
-        config.models.push(...models.filter((m) => !known.has(m.name)));
+        const fresh = new Set(models.map((m) => m.name));
+        const presets = new Set<string>(BEDROCK_MODELS);
+        config.models = config.models.filter((m) => {
+          if (m.provider?.id !== "bedrock" || !m.name.startsWith(service + "/"))
+            return true;
+          return !fresh.has(m.name) && (!!warning || presets.has(m.name));
+        });
+        config.models.push(...models);
       });
-      showToast(labels.Refresh + " · " + models.length);
+      showToast(warning ?? labels.Refresh + " · " + models.length);
     } catch (error) {
       showToast(error instanceof Error ? error.message : String(error));
     } finally {

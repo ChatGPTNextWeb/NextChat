@@ -27,3 +27,29 @@ export function bedrockModel(model: string) {
     match[1] === "runtime" ? ("runtime" as const) : ("mantle" as const);
   return { service, id: match[2] };
 }
+
+// Validate the whole batch before either publishing or executing any call.
+export function validateToolCalls(
+  calls: { id: string; function: { name: string; arguments: string } }[],
+) {
+  const ids = new Set<string>();
+  for (const call of calls) {
+    if (
+      typeof call.id !== "string" ||
+      !call.id.trim() ||
+      typeof call.function?.name !== "string" ||
+      !call.function.name.trim()
+    )
+      throw new Error("Missing Bedrock tool identity");
+    if (ids.has(call.id)) throw new Error("Duplicate Bedrock tool ID");
+    ids.add(call.id);
+    let args;
+    try {
+      args = JSON.parse(call.function.arguments);
+    } catch {
+      throw new Error("Invalid tool arguments");
+    }
+    if (!args || typeof args !== "object" || Array.isArray(args))
+      throw new Error("Invalid tool arguments");
+  }
+}

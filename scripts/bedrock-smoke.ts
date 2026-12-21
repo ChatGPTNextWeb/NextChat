@@ -1,37 +1,12 @@
 /** Opt-in, billable synthetic test of the same Next.js handler as the app. */
 import { POST } from "../app/api/bedrock/route";
 import type { Wire } from "../app/api/bedrock/request";
+import { readBedrockTurn } from "../app/client/platforms/bedrock-turn";
 
-async function readCompletion(
-  response: Response,
-  stream: boolean,
-): Promise<Wire> {
+async function readCompletion(response: Response, stream: boolean) {
   if (!response.ok)
     throw new Error("Bedrock proxy failed (HTTP " + response.status + ")");
-  if (!stream) return (await response.json()) as Wire;
-  const events = (await response.text())
-    .split("\n")
-    .filter((line) => line.startsWith("data: "))
-    .map((line) => line.slice(6));
-  if (events.pop() !== "[DONE]") throw new Error("Missing end of stream");
-  const message: Wire = { content: "", tool_calls: [] };
-  let finish = "";
-  for (const data of events) {
-    const choice = JSON.parse(data).choices[0];
-    if (choice.finish_reason) finish = choice.finish_reason;
-    message.content += choice.delta.content ?? "";
-    for (const part of choice.delta.tool_calls ?? []) {
-      const tool = (message.tool_calls[part.index] ??= {
-        function: { name: "", arguments: "" },
-      });
-      if (part.id) tool.id = part.id;
-      tool.function.name += part.function?.name ?? "";
-      tool.function.arguments += part.function?.arguments ?? "";
-    }
-  }
-  if (!finish || (message.tool_calls.length && finish !== "tool_calls"))
-    throw new Error("Missing finish reason");
-  return { choices: [{ message }] };
+  return readBedrockTurn(response, stream, () => {});
 }
 
 async function run() {
@@ -68,15 +43,20 @@ async function run() {
       throw new Error("Model missing from catalog");
     return;
   }
+  const roundTrip = mode === "roundtrip";
   const input: Wire = {
     model: service + "/" + api + "/" + model,
-    max_tokens:
-      mode === "tool" && ["chat", "responses"].includes(api) ? 512 : 128,
+    max_tokens: roundTrip
+      ? 1024
+      : mode === "tool" && ["chat", "responses"].includes(api)
+      ? 512
+      : 128,
     messages: [{ role: "user", content: "Reply only OK." }],
   };
-  if (mode === "tool") {
-    input.messages[0].content =
-      'Call the locate tool once with {"city":"Paris"}. Do not answer in words.';
+  if (mode === "tool" || roundTrip) {
+    input.messages[0].content = roundTrip
+      ? 'Call locate once with {"city":"Paris"}. Reply with the exact marker it returns.'
+      : 'Call the locate tool once with {"city":"Paris"}. Do not answer in words.';
     input.tools = [
       {
         type: "function",
@@ -100,13 +80,34 @@ async function run() {
     ];
   }
   const result = await readCompletion(await send({ ...input, stream }), stream);
-  const message = result.choices[0].message;
-  if (mode === "tool") {
-    const call = message.tool_calls?.[0]?.function;
-    if (call?.name !== "locate" || JSON.parse(call.arguments).city !== "Paris")
+  if (mode === "tool" || roundTrip) {
+    const call = result.calls[0];
+    if (
+      result.calls.length !== 1 ||
+      call.function.name !== "locate" ||
+      JSON.parse(call.function.arguments).city !== "Paris"
+    )
       throw new Error("Unexpected tool call");
+    if (roundTrip) {
+      const marker = "LABEL-5KV82";
+      input.messages.push(
+        {
+          role: "assistant",
+          content: result.content,
+          tool_calls: result.calls,
+          bedrock_replay: result.replay,
+        },
+        { role: "tool", tool_call_id: call.id, content: marker },
+      );
+      const answer = await readCompletion(
+        await send({ ...input, stream }),
+        stream,
+      );
+      if (answer.calls.length || !answer.content.includes(marker))
+        throw new Error("Missing tool result");
+    }
   } else {
-    const answer = String(message.content ?? "").toLowerCase();
+    const answer = result.content.toLowerCase();
     if (stream && !answer) throw new Error("Missing streamed text");
     if (
       !answer.includes(mode === "image" ? "blue" : "ok") ||

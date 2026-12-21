@@ -1,12 +1,7 @@
 import { ACCESS_CODE_PREFIX, ApiPath } from "../../constant";
 import { BEDROCK_PROVIDER } from "../../bedrock";
 import { getClientConfig } from "../../config/client";
-import {
-  useAccessStore,
-  useAppConfig,
-  useChatStore,
-  usePluginStore,
-} from "../../store";
+import { useAccessStore, useAppConfig, usePluginStore } from "../../store";
 import { preProcessImageContent } from "../../utils/chat";
 import { fetch } from "../../utils/stream";
 import type { ChatOptions, LLMApi, LLMModel, LLMUsage } from "../api";
@@ -63,15 +58,18 @@ async function post(body: object, signal?: AbortSignal) {
 
 export async function discoverBedrockModels(
   service: "runtime" | "mantle",
-): Promise<LLMModel[]> {
+): Promise<{ models: LLMModel[]; warning?: string }> {
   const response = await post({ action: "models", service });
-  const { models } = await response.json();
-  return models.map((name: string, sorted: number) => ({
-    name,
-    available: true,
-    sorted,
-    provider: BEDROCK_PROVIDER,
-  }));
+  const { models, warning } = await response.json();
+  return {
+    warning,
+    models: models.map((name: string, sorted: number) => ({
+      name,
+      available: true,
+      sorted,
+      provider: BEDROCK_PROVIDER,
+    })),
+  };
 }
 
 type Tool = (
@@ -82,16 +80,21 @@ export class BedrockApi implements LLMApi {
   async chat(options: ChatOptions) {
     const controller = new AbortController();
     options.onController?.(controller);
-    const session = useChatStore.getState().currentSession();
-    const config = session.mask.modelConfig;
+    const config = options.config;
     const stream = !!options.config.stream;
-    const [tools, functions] = usePluginStore
-      .getState()
-      .getAsTools(session.mask.plugin ?? []) as [
-      unknown[],
-      Record<string, Tool>,
-    ];
     try {
+      const [tools, functions] = (
+        options.pluginIds?.length
+          ? usePluginStore.getState().getAsTools(options.pluginIds)
+          : [[], {}]
+      ) as [{ function: { name: string } }[], Record<string, Tool>];
+      const offered = new Set(tools.map((tool) => tool.function.name));
+      // Leave provider defaults alone on models with restricted sampling.
+      const sampling =
+        config.temperature !== 0.5 ||
+        config.top_p !== 1 ||
+        !config.model.includes("openai.gpt-");
+      const claude = config.model.includes("anthropic.claude");
       const messages: object[] = await Promise.all(
         options.messages.map(async ({ role, content }) => ({
           role,
@@ -105,6 +108,16 @@ export class BedrockApi implements LLMApi {
             model: options.config.model,
             messages,
             max_tokens: config.max_tokens,
+            ...(sampling && {
+              temperature:
+                claude &&
+                config.temperature === 0.5 &&
+                config.top_p != null &&
+                config.top_p !== 1
+                  ? undefined
+                  : config.temperature,
+              top_p: claude && config.top_p === 1 ? undefined : config.top_p,
+            }),
             stream,
             ...(tools.length && round < 8 ? { tools } : {}),
           },
@@ -119,21 +132,26 @@ export class BedrockApi implements LLMApi {
           return;
         }
         if (round === 8) throw new Error("Bedrock tool round limit reached");
+        for (const {
+          function: { name },
+        } of turn.calls) {
+          if (!offered.has(name) || !Object.hasOwn(functions, name))
+            throw new Error("Unknown Bedrock tool");
+        }
         messages.push({
           role: "assistant",
           content: turn.content,
           tool_calls: turn.calls,
+          bedrock_replay: turn.replay,
         });
         for (const tool of turn.calls) {
           if (controller.signal.aborted) throw new Error("Request aborted");
           const name = tool.function.name;
-          if (!Object.hasOwn(functions, name))
-            throw new Error("Unknown Bedrock tool");
           options.onBeforeTool?.(tool);
           let content: string;
           try {
             const result = await functions[name](
-              JSON.parse(tool.function.arguments || "{}"),
+              JSON.parse(tool.function.arguments),
             );
             const value = result.data ?? result.statusText ?? "";
             content = typeof value === "string" ? value : JSON.stringify(value);

@@ -64,7 +64,8 @@ if (mode !== "export") {
   nextConfig.headers = async () => {
     return [
       {
-        source: "/api/:path*",
+        // Bedrock handles preflight and origin checks in the Node route.
+        source: "/api/:path((?!bedrock(?:/|$)).*)",
         headers: CorsHeaders,
       },
     ];

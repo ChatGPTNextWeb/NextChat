@@ -12,11 +12,23 @@ import { streamChunks } from "./stream";
 const credentials = defaultProvider();
 
 export class BedrockError extends Error {
+  readonly requestId?: string;
   constructor(
     readonly status: number,
     operation: string,
+    headers: Headers,
   ) {
-    super("Bedrock " + operation + " failed (HTTP " + status + ")");
+    const id = headers.get("x-amzn-requestid");
+    const requestId = id && /^[\w-]{1,128}$/.test(id) ? id : undefined;
+    super(
+      "Bedrock " +
+        operation +
+        " failed (HTTP " +
+        status +
+        ")" +
+        (requestId ? " Request ID " + requestId : ""),
+    );
+    this.requestId = requestId;
   }
 }
 
@@ -81,39 +93,95 @@ async function send(
 export async function bedrockModels(
   config: BedrockConfig,
   signal?: AbortSignal,
-): Promise<string[]> {
+): Promise<{ ids: string[]; warning?: string }> {
   const host = origin(config);
-  const read = async (url: string, optional = false): Promise<Wire> => {
+  const read = async (url: string): Promise<Wire> => {
     const response = await send(config, new URL(url), signal);
-    if (optional && response.status === 403) return {};
-    if (!response.ok)
-      throw new BedrockError(response.status, "model discovery");
+    if (!response.ok) {
+      await response.body?.cancel();
+      throw new BedrockError(
+        response.status,
+        "model discovery",
+        response.headers,
+      );
+    }
     return (await response.json()) as Wire;
   };
   const ids = new Set<string>();
+  let warning: string | undefined;
+  function add(id: string) {
+    if (
+      typeof id !== "string" ||
+      !id ||
+      id.length > 2048 ||
+      (ids.size >= 5000 && !ids.has(id))
+    ) {
+      warning = "Incomplete catalog. Invalid or excessive model IDs.";
+      return;
+    }
+    ids.add(id);
+  }
   if (config.service === "mantle") {
     const payload = await read(host + "/v1/models");
-    for (const row of payload.data ?? []) if (row.id) ids.add(row.id);
+    for (const row of payload.data ?? []) add(row.id);
   } else {
     const base = "https://bedrock." + config.region + ".amazonaws.com";
     const payload = await read(
       base + "/foundation-models?byOutputModality=TEXT",
     );
-    for (const row of payload.modelSummaries ?? [])
-      if (row.modelId) ids.add(row.modelId);
+    for (const row of payload.modelSummaries ?? []) {
+      if (
+        row.inferenceTypesSupported &&
+        !row.inferenceTypesSupported.includes("ON_DEMAND")
+      )
+        continue;
+      if (
+        row.modelLifecycle?.status === "LEGACY" ||
+        (row.inputModalities && !row.inputModalities.includes("TEXT"))
+      )
+        continue;
+      add(row.modelId);
+    }
     const query = new URLSearchParams({
       maxResults: "1000",
       type: "SYSTEM_DEFINED",
     });
-    while (true) {
-      const profiles = await read(base + "/inference-profiles?" + query, true);
-      for (const row of profiles.inferenceProfileSummaries ?? [])
-        if (row.inferenceProfileId) ids.add(row.inferenceProfileId);
-      if (!profiles.nextToken) break;
-      query.set("nextToken", profiles.nextToken);
+    const seen = new Set<string>();
+    try {
+      while (true) {
+        const profiles = await read(base + "/inference-profiles?" + query);
+        if (!Array.isArray(profiles.inferenceProfileSummaries))
+          throw new Error();
+        for (const row of profiles.inferenceProfileSummaries)
+          if (!row.status || row.status === "ACTIVE")
+            add(row.inferenceProfileId);
+        const token = profiles.nextToken;
+        if (!token) break;
+        if (
+          typeof token !== "string" ||
+          token.length > 4096 ||
+          seen.has(token) ||
+          seen.size >= 19
+        ) {
+          warning = "Incomplete catalog. Profile pagination limit reached.";
+          break;
+        }
+        seen.add(token);
+        query.set("nextToken", token);
+      }
+    } catch (cause) {
+      if (signal?.aborted) throw cause;
+      const detail =
+        cause instanceof BedrockError
+          ? cause.message
+          : cause instanceof Error && cause.name === "TimeoutError"
+          ? "Timeout"
+          : "Network or response error";
+      warning =
+        "Incomplete catalog. Could not list inference profiles. " + detail;
     }
   }
-  return [...ids].sort();
+  return { ids: [...ids].sort(), warning };
 }
 
 async function start(config: BedrockConfig, input: Wire, signal?: AbortSignal) {
@@ -127,7 +195,7 @@ async function start(config: BedrockConfig, input: Wire, signal?: AbortSignal) {
   });
   if (!response.ok) {
     await response.body?.cancel();
-    throw new BedrockError(response.status, route.api);
+    throw new BedrockError(response.status, route.api, response.headers);
   }
   return { response, route };
 }

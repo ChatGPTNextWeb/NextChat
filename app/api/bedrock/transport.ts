@@ -1,6 +1,7 @@
 import { bedrockChat, bedrockStream } from "./client";
 import type { BedrockConfig } from "./target";
 import type { Wire } from "./request";
+import { InvalidReply } from "./reply";
 
 /** Return the same JSON or SSE shape consumed by a Chat Completions client. */
 export async function bedrockResponse(
@@ -47,7 +48,17 @@ export async function bedrockResponse(
           release();
         } catch (error) {
           release();
-          output.error(error);
+          output.enqueue(
+            encode({
+              error: {
+                message:
+                  error instanceof InvalidReply
+                    ? error.message
+                    : "Interrupted Bedrock stream",
+              },
+            }),
+          );
+          output.close();
         }
       },
       async cancel() {

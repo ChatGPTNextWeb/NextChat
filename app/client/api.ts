@@ -54,6 +54,7 @@ export interface RequestMessage {
 
 export interface LLMConfig {
   model: string;
+  max_tokens?: number;
   providerName?: string;
   temperature?: number;
   top_p?: number;
@@ -75,6 +76,7 @@ export interface SpeechOptions {
 }
 
 export interface ChatOptions {
+  pluginIds?: string[];
   messages: RequestMessage[];
   config: LLMConfig;
 

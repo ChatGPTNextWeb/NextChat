@@ -39,18 +39,20 @@ export function routeFor(
   const model = match ? id.slice(match[0].length) : id;
   if (!model?.trim() || model === "." || model === "..")
     throw new Error("Missing Bedrock model ID");
-  const nova = api === "invoke" && model.includes("amazon.nova-");
+  const resource = model.startsWith("arn:")
+    ? model.match(/:(?:foundation-model|inference-profile)\/([^/]+)$/)?.[1] ??
+      ""
+    : model;
+  const family = resource.replace(/^(?:[a-z]{2}(?:-gov)?|global)\./, "");
+  const nova = api === "invoke" && family.startsWith("amazon.nova-");
+  if (runtime && api === "responses" && family.startsWith("openai.gpt-oss-"))
+    throw new Error("Use Runtime Chat or Mantle Responses for GPT-OSS");
   let path: string;
 
   if (api === "invoke" || api === "converse") {
     if (!runtime)
       throw new Error("InvokeModel and Converse require Bedrock Runtime");
-    if (
-      api === "invoke" &&
-      !nova &&
-      !model.includes("anthropic.") &&
-      !model.startsWith("arn:")
-    ) {
+    if (api === "invoke" && !nova && !family.startsWith("anthropic.claude")) {
       throw new Error(
         "Invoke accepts Claude or Nova. Use Converse for other model families.",
       );
