@@ -299,6 +299,13 @@ const no: PartialLocaleType = {
     },
 
     Access: {
+      Bedrock: {
+        Key: "Bedrock API-nøkkel",
+        Hint: "La feltet stå tomt for å bruke serverens nøkkel eller IAM-legitimasjon.",
+        Region: "AWS-region",
+        Server: "NextChat-server",
+        Refresh: "Oppdater modeller",
+      },
       SaasStart: {
         Title: "Bruk NextChat AI",
         Label: "(Den mest kostnadseffektive løsningen)",
@@ -314,7 +321,7 @@ const no: PartialLocaleType = {
       },
       CustomEndpoint: {
         Title: "Egendefinert API",
-        SubTitle: "Bruk egendefinerte Azure- eller OpenAI-tjenester",
+        SubTitle: "Konfigurer modellleverandør og påloggingsinformasjon",
       },
       Provider: {
         Title: "Modelltilbyder",

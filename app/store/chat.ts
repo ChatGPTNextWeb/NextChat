@@ -164,7 +164,9 @@ function fillTemplateWith(input: string, modelConfig: ModelConfig) {
   // Find the model in the DEFAULT_MODELS array that matches the modelConfig.model
   const modelInfo = DEFAULT_MODELS.find((m) => m.name === modelConfig.model);
 
-  var serviceProvider = "OpenAI";
+  var serviceProvider = modelConfig.providerName === ServiceProvider.Bedrock
+    ? ServiceProvider.Bedrock
+    : "OpenAI";
   if (modelInfo) {
     // TODO: auto detect the providerName from the modelConfig.model
 
@@ -460,6 +462,7 @@ export const useChatStore = createPersistStore(
         // make request
         api.llm.chat({
           messages: sendMessages,
+          pluginIds: session.mask.plugin,
           config: { ...modelConfig, stream: true },
           onUpdate(message) {
             botMessage.streaming = true;
@@ -710,6 +713,7 @@ export const useChatStore = createPersistStore(
           api.llm.chat({
             messages: topicMessages,
             config: {
+              ...(providerName === ServiceProvider.Bedrock && modelConfig),
               model,
               stream: false,
               providerName,
@@ -775,6 +779,7 @@ export const useChatStore = createPersistStore(
             ),
             config: {
               ...modelcfg,
+              ...(providerName === ServiceProvider.Bedrock && { max_tokens }),
               stream: true,
               model,
               providerName,

@@ -1,3 +1,5 @@
+import { BEDROCK_MODELS, BEDROCK_PROVIDER } from "./bedrock";
+
 export const OWNER = "ChatGPTNextWeb";
 export const REPO = "ChatGPT-Next-Web";
 export const REPO_URL = `https://github.com/${OWNER}/${REPO}`;
@@ -57,6 +59,7 @@ export enum Path {
 }
 
 export enum ApiPath {
+  Bedrock = "/api/bedrock",
   Cors = "",
   Azure = "/api/azure",
   OpenAI = "/api/openai",
@@ -133,6 +136,7 @@ export enum ServiceProvider {
   ChatGLM = "ChatGLM",
   DeepSeek = "DeepSeek",
   SiliconFlow = "SiliconFlow",
+  Bedrock = "Bedrock",
   "302.AI" = "302.AI",
 }
 
@@ -146,6 +150,7 @@ export enum GoogleSafetySettingsThreshold {
 }
 
 export enum ModelProvider {
+  Bedrock = "Bedrock",
   Stability = "Stability",
   GPT = "GPT",
   GeminiPro = "GeminiPro",
@@ -908,6 +913,12 @@ export const DEFAULT_MODELS = [
       providerType: "ai302",
       sorted: 15,
     },
+  })),
+  ...BEDROCK_MODELS.map((name) => ({
+    name,
+    available: true,
+    sorted: seq++,
+    provider: BEDROCK_PROVIDER,
   })),
 ] as const;
 

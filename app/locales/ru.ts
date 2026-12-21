@@ -296,6 +296,13 @@ const ru: PartialLocaleType = {
     },
 
     Access: {
+      Bedrock: {
+        Key: "Ключ API Bedrock",
+        Hint: "Оставьте поле пустым, чтобы использовать ключ или учётные данные IAM сервера.",
+        Region: "Регион AWS",
+        Server: "Сервер NextChat",
+        Refresh: "Обновить модели",
+      },
       SaasStart: {
         Title: "Используйте NextChat AI",
         Label: "(Самое экономичное решение)",
@@ -311,7 +318,7 @@ const ru: PartialLocaleType = {
       },
       CustomEndpoint: {
         Title: "Пользовательский интерфейс",
-        SubTitle: "Использовать ли пользовательский Azure или OpenAI сервис",
+        SubTitle: "Настройте поставщика моделей и учётные данные",
       },
       Provider: {
         Title: "Провайдер модели",

@@ -24,7 +24,8 @@ function parseApiKey(bearToken: string) {
   };
 }
 
-export function auth(req: NextRequest, modelProvider: ModelProvider) {
+// Check the user's credentials before selecting a provider's server identity.
+export function checkAccess(req: Request) {
   const authToken = req.headers.get("Authorization") ?? "";
 
   // check if it is openai api key or user token
@@ -33,30 +34,33 @@ export function auth(req: NextRequest, modelProvider: ModelProvider) {
   const hashedCode = md5.hash(accessCode ?? "").trim();
 
   const serverConfig = getServerSideConfig();
-  console.log("[Auth] allowed hashed codes: ", [...serverConfig.codes]);
-  console.log("[Auth] got access code:", accessCode);
-  console.log("[Auth] hashed access code:", hashedCode);
-  console.log("[User IP] ", getIP(req));
-  console.log("[Time] ", new Date().toLocaleString());
 
   if (serverConfig.needCode && !serverConfig.codes.has(hashedCode) && !apiKey) {
     return {
-      error: true,
+      error: true as const,
       msg: !accessCode ? "empty access code" : "wrong access code",
     };
   }
 
   if (serverConfig.hideUserApiKey && !!apiKey) {
     return {
-      error: true,
+      error: true as const,
       msg: "you are not allowed to access with your own api key",
     };
   }
 
+  return { error: false as const, apiKey, serverConfig };
+}
+
+export function auth(req: NextRequest, modelProvider: ModelProvider) {
+  const access = checkAccess(req);
+  if (access.error) return access;
+  const { apiKey, serverConfig } = access;
+  console.log("[User IP] ", getIP(req));
+  console.log("[Time] ", new Date().toLocaleString());
+
   // if user does not provide an api key, inject system api key
   if (!apiKey) {
-    const serverConfig = getServerSideConfig();
-
     // const systemApiKey =
     //   modelProvider === ModelProvider.GeminiPro
     //     ? serverConfig.googleApiKey

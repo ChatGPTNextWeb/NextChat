@@ -304,6 +304,13 @@ const da: PartialLocaleType = {
       NoAccess: "Indtast API-nøgle for at se forbrug",
     },
     Access: {
+      Bedrock: {
+        Key: "Bedrock API-nøgle",
+        Hint: "Lad feltet stå tomt for at bruge serverens nøgle eller IAM-legitimationsoplysninger.",
+        Region: "AWS-region",
+        Server: "NextChat-server",
+        Refresh: "Opdater modeller",
+      },
       AccessCode: {
         Title: "Adgangskode",
         SubTitle: "Adgangskontrol er slået til",
@@ -311,11 +318,11 @@ const da: PartialLocaleType = {
       },
       CustomEndpoint: {
         Title: "Brugerdefineret adresse",
-        SubTitle: "Brug Azure eller OpenAI fra egen server",
+        SubTitle: "Konfigurer en modeludbyder og dens legitimationsoplysninger",
       },
       Provider: {
         Title: "Model-udbyder",
-        SubTitle: "Vælg Azure eller OpenAI",
+        SubTitle: "Vælg en modeludbyder",
       },
       OpenAI: {
         ApiKey: {

@@ -291,6 +291,13 @@ const jp: PartialLocaleType = {
     },
 
     Access: {
+      Bedrock: {
+        Key: "Bedrock API キー",
+        Hint: "空欄の場合はサーバーのキーまたは IAM 認証情報を使用します。",
+        Region: "AWS リージョン",
+        Server: "NextChat サーバー",
+        Refresh: "モデルを更新",
+      },
       SaasStart: {
         Title: "NextChat AIを使用する",
         Label: "(コストパフォーマンスの最も高いソリューション)",
@@ -306,7 +313,7 @@ const jp: PartialLocaleType = {
       },
       CustomEndpoint: {
         Title: "カスタムエンドポイント",
-        SubTitle: "カスタムAzureまたはOpenAIサービスを使用するかどうか",
+        SubTitle: "モデルプロバイダーと認証情報を設定",
       },
       Provider: {
         Title: "モデルプロバイダー",
