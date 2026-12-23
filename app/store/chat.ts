@@ -91,6 +91,7 @@ export interface ChatSession {
   lastUpdate: number;
   lastSummarizeIndex: number;
   clearContextIndex?: number;
+  pinned?: boolean;
 
   mask: Mask;
 }
@@ -114,9 +115,20 @@ function createEmptySession(): ChatSession {
     },
     lastUpdate: Date.now(),
     lastSummarizeIndex: 0,
+    pinned: false,
 
     mask: createEmptyMask(),
   };
+}
+
+/** Pinned sessions first, preserving relative order within each group. */
+export function sortSessionsByPinned<T extends { pinned?: boolean }>(
+  sessions: T[],
+): T[] {
+  return [
+    ...sessions.filter((s) => s.pinned),
+    ...sessions.filter((s) => !s.pinned),
+  ];
 }
 
 function getSummarizeModel(
@@ -260,10 +272,40 @@ export const useChatStore = createPersistStore(
           },
         };
 
-        set((state) => ({
-          currentSessionIndex: 0,
-          sessions: [newSession, ...state.sessions],
-        }));
+        set((state) => {
+          const sessions = sortSessionsByPinned([
+            ...state.sessions,
+            newSession,
+          ]);
+          // newSession is unpinned, so it lands right after pinned ones;
+          // move it to the front of the unpinned group
+          const pinnedCount = sessions.filter((s) => s.pinned).length;
+          sessions.splice(sessions.indexOf(newSession), 1);
+          sessions.splice(pinnedCount, 0, newSession);
+          return {
+            currentSessionIndex: pinnedCount,
+            sessions,
+          };
+        });
+      },
+
+      togglePinSession(index: number) {
+        set((state) => {
+          const session = state.sessions.at(index);
+          if (!session) return state;
+          const currentId = state.sessions[state.currentSessionIndex]?.id;
+          const sessions = state.sessions.map((s, i) =>
+            i === index ? { ...s, pinned: !s.pinned } : s,
+          );
+          const sorted = sortSessionsByPinned(sessions);
+          return {
+            sessions: sorted,
+            currentSessionIndex: Math.max(
+              0,
+              sorted.findIndex((s) => s.id === currentId),
+            ),
+          };
+        });
       },
 
       clearSessions() {
@@ -284,18 +326,17 @@ export const useChatStore = createPersistStore(
           const { sessions, currentSessionIndex: oldIndex } = state;
 
           // move the session
-          const newSessions = [...sessions];
-          const session = newSessions[from];
-          newSessions.splice(from, 1);
-          newSessions.splice(to, 0, session);
-
-          // modify current session id
-          let newIndex = oldIndex === from ? to : oldIndex;
-          if (oldIndex > from && oldIndex <= to) {
-            newIndex -= 1;
-          } else if (oldIndex < from && oldIndex >= to) {
-            newIndex += 1;
-          }
+          const moved = [...sessions];
+          const session = moved[from];
+          moved.splice(from, 1);
+          moved.splice(to, 0, session);
+          // keep pinned sessions on top
+          const newSessions = sortSessionsByPinned(moved);
+          const currentId = sessions[oldIndex]?.id;
+          const newIndex = Math.max(
+            0,
+            newSessions.findIndex((s) => s.id === currentId),
+          );
 
           return {
             currentSessionIndex: newIndex,
@@ -321,10 +362,15 @@ export const useChatStore = createPersistStore(
           session.topic = mask.name;
         }
 
-        set((state) => ({
-          currentSessionIndex: 0,
-          sessions: [session].concat(state.sessions),
-        }));
+        set((state) => {
+          const pinnedCount = state.sessions.filter((s) => s.pinned).length;
+          const sessions = [...state.sessions];
+          sessions.splice(pinnedCount, 0, session);
+          return {
+            currentSessionIndex: pinnedCount,
+            sessions,
+          };
+        });
       },
 
       nextSession(delta: number) {
