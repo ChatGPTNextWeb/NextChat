@@ -1,7 +1,7 @@
 // using tauri command to send request
 // see src-tauri/src/stream.rs, and src-tauri/src/main.rs
-// 1. invoke('stream_fetch', {url, method, headers, body}), get response with headers.
-// 2. listen event: `stream-response` multi times to get body
+// Register before dispatch: the native response task can emit chunks before
+// stream_fetch returns the request ID and headers.
 
 type ResponseEvent = {
   id: number;
@@ -20,16 +20,31 @@ type StreamResponse = {
 };
 
 export function fetch(url: string, options?: RequestInit): Promise<Response> {
-  if (window.__TAURI__) {
+  const tauri = window.__TAURI__;
+  if (tauri) {
     const {
       signal,
       method = "GET",
       headers: _headers = {},
       body = [],
     } = options || {};
-    let unlisten: Function | undefined;
-    let setRequestId: Function | undefined;
-    const requestIdPromise = new Promise((resolve) => (setRequestId = resolve));
+    const abortReason = () =>
+      signal?.reason ??
+      new DOMException("The operation was aborted", "AbortError");
+    if (signal?.aborted) return Promise.reject(abortReason());
+
+    let unlisten: (() => void) | undefined;
+    const detach = async () => {
+      try {
+        await unlisten?.();
+      } catch (e) {
+        console.error("stream unlisten error", e);
+      }
+    };
+    let setRequestId!: (id?: number) => void;
+    const requestIdPromise = new Promise<number | undefined>(
+      (resolve) => (setRequestId = resolve),
+    );
     const ts = new TransformStream();
     const writer = ts.writable.getWriter();
 
@@ -37,72 +52,87 @@ export function fetch(url: string, options?: RequestInit): Promise<Response> {
     const close = () => {
       if (closed) return;
       closed = true;
-      unlisten && unlisten();
+      signal?.removeEventListener("abort", onAbort);
+      // Release any queued events if startup ends without a request ID.
+      setRequestId();
+      void detach();
       writer.ready.then(() => {
         writer.close().catch((e) => console.error(e));
       });
     };
 
-    if (signal) {
-      signal.addEventListener("abort", () => close());
-    }
-    // @ts-ignore 2. listen response multi times, and write to Response.body
-    window.__TAURI__.event
-      .listen("stream-response", (e: ResponseEvent) =>
-        requestIdPromise.then((request_id) => {
-          const { request_id: rid, chunk, status } = e?.payload || {};
-          if (request_id != rid) {
-            return;
-          }
-          if (chunk) {
-            writer.ready.then(() => {
-              writer.write(new Uint8Array(chunk));
-            });
-          } else if (status === 0) {
-            // end of body
-            close();
-          }
-        }),
-      )
-      .then((u: Function) => (unlisten = u));
-
-    const headers: Record<string, string> = {
+    const requestHeaders: Record<string, string> = {
       Accept: "application/json, text/plain, */*",
       "Accept-Language": "en-US,en;q=0.9,zh-CN;q=0.8,zh;q=0.7",
       "User-Agent": navigator.userAgent,
     };
     for (const item of new Headers(_headers || {})) {
-      headers[item[0]] = item[1];
+      requestHeaders[item[0]] = item[1];
     }
-    return window.__TAURI__
-      .invoke("stream_fetch", {
+
+    const onResponse = (e: ResponseEvent) =>
+      requestIdPromise.then((request_id) => {
+        const { request_id: rid, chunk, status } = e?.payload || {};
+        if (closed || request_id != rid) {
+          return;
+        }
+        if (chunk) {
+          writer.ready.then(() => {
+            writer.write(new Uint8Array(chunk));
+          });
+        } else if (status === 0) {
+          // end of body
+          close();
+        }
+      });
+    let onAbort: () => void;
+    const aborted = new Promise<never>((_, reject) => {
+      onAbort = () => {
+        close();
+        reject(abortReason());
+      };
+      signal?.addEventListener("abort", onAbort);
+    });
+
+    const start = async () => {
+      // @ts-ignore event is exposed by the Tauri bridge
+      unlisten = await tauri.event.listen("stream-response", onResponse);
+      if (closed) {
+        // Aborted while the bridge was registering the listener.
+        void detach();
+        throw abortReason();
+      }
+
+      const res: StreamResponse = await tauri.invoke("stream_fetch", {
         method: method.toUpperCase(),
         url,
-        headers,
+        headers: requestHeaders,
         // TODO FormData
         body:
           typeof body === "string"
             ? Array.from(new TextEncoder().encode(body))
             : [],
-      })
-      .then((res: StreamResponse) => {
-        const { request_id, status, status_text: statusText, headers } = res;
-        setRequestId?.(request_id);
-        const response = new Response(ts.readable, {
-          status,
-          statusText,
-          headers,
-        });
-        if (status >= 300) {
-          setTimeout(close, 100);
-        }
-        return response;
-      })
-      .catch((e) => {
-        console.error("stream error", e);
-        // throw e;
-        return new Response("", { status: 599 });
       });
+      const { request_id, status, status_text: statusText, headers } = res;
+      if (closed) throw abortReason();
+      const response = new Response(ts.readable, {
+        status,
+        statusText,
+        headers,
+      });
+      setRequestId(request_id);
+      if (status >= 300) {
+        setTimeout(close, 100);
+      }
+      return response;
+    };
+
+    return Promise.race([aborted, start()]).catch((e) => {
+      close();
+      if (signal?.aborted) throw e;
+      console.error("stream error", e);
+      return new Response("", { status: 599 });
+    });
   }
   return window.fetch(url, options);
 }
