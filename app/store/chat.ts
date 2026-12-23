@@ -41,6 +41,9 @@ import { extractMcpJson, isMcpJson } from "../mcp/utils";
 
 const localStorage = safeLocalStorage();
 
+// must match CHATGPT_NEXT_WEB_FILE_CACHE in public/serviceWorker.js
+const FILE_CACHE_NAME = "chatgpt-next-web-file";
+
 export type ChatMessageTool = {
   id: string;
   index?: number;
@@ -815,6 +818,12 @@ export const useChatStore = createPersistStore(
         set(() => ({ sessions }));
       },
       async clearAllData() {
+        try {
+          // uploaded images; `caches` is undefined in insecure contexts
+          await globalThis.caches?.delete(FILE_CACHE_NAME);
+        } catch (e) {
+          console.error("[Chat] failed to clear cached images", e);
+        }
         await indexedDBStorage.clear();
         localStorage.clear();
         location.reload();
