@@ -17,28 +17,40 @@ describe("chunks", () => {
     expect(result).toEqual(["helloworld"]);
   });
 
-  test("splits on spaces so no word is cut in half", () => {
-    // maxBytes small enough to force a split at the space boundary
-    const result = [...chunks("hello world", 5)];
-    expect(result).toEqual(["hello", "world"]);
+  test("keeps a complete message in one chunk when it fits", () => {
+    expect([...chunks("hello world", 11)]).toEqual(["hello world"]);
   });
 
-  test("concatenating the pieces reproduces the original words", () => {
-    const input = "the quick brown fox jumps over the lazy dog";
-    const result = [...chunks(input, 8)];
-    // every produced chunk is non-empty
-    expect(result.every((c) => c.length > 0)).toBe(true);
-    // spaces were the only thing dropped between chunks
-    expect(result.join(" ")).toBe(input);
-  });
-
-  test("never splits in the middle of a multi-byte character", () => {
-    // each emoji is 4 UTF-8 bytes; a naive byte cut would corrupt them
-    const input = "😀😁😂🤣😃😄😅😆";
-    const result = [...chunks(input, 6)];
-    // a corrupted cut would surface as the replacement character
-    expect(result.join("")).not.toContain("�");
+  test("preserves spaces when Upstash rejoins chunks without a separator", () => {
+    const input = '  {"message":"hello   world "}  ';
+    const result = [...chunks(input, 5)];
     expect(result.join("")).toBe(input);
+    expect(result.every((part) => part.length > 0 && part.length <= 5)).toBe(
+      true,
+    );
+  });
+
+  test("bounds space-free UTF-8 chunks without splitting characters", () => {
+    const input = "你好😀😁😂🤣😃😄😅😆";
+    const result = [...chunks(input, 6)];
+    const encoder = new TextEncoder();
+    for (const part of result) {
+      expect(encoder.encode(part).length).toBeLessThanOrEqual(6);
+    }
+    expect(result.join("")).toBe(input);
+  });
+
+  test("preserves a byte order mark at a chunk boundary", () => {
+    const input = "abcd\uFEFFtext";
+    expect([...chunks(input, 4)].join("")).toBe(input);
+  });
+
+  test.each([0, -1, 1.5])("rejects an invalid size of %s", (limit) => {
+    expect(() => [...chunks("data", limit)]).toThrow(RangeError);
+  });
+
+  test("rejects a limit too small for the next character", () => {
+    expect(() => [...chunks("😀", 3)]).toThrow(RangeError);
   });
 
   test("produces no chunks for an empty string", () => {
