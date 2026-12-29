@@ -1,11 +1,9 @@
 import ReactMarkdown from "react-markdown";
 import "katex/dist/katex.min.css";
-import RemarkMath from "remark-math";
-import RemarkBreaks from "remark-breaks";
 import RehypeKatex from "rehype-katex";
-import RemarkGfm from "remark-gfm";
 import RehypeHighlight from "rehype-highlight";
 import { useRef, useState, RefObject, useEffect, useMemo } from "react";
+import { remarkPlugins } from "../utils/markdown";
 import { copyToClipboard, useWindowSize } from "../utils";
 import mermaid from "mermaid";
 import Locale from "../locales";
@@ -274,7 +272,7 @@ function _MarkDownContent(props: { content: string }) {
 
   return (
     <ReactMarkdown
-      remarkPlugins={[RemarkMath, RemarkGfm, RemarkBreaks]}
+      remarkPlugins={remarkPlugins}
       rehypePlugins={[
         RehypeKatex,
         [
