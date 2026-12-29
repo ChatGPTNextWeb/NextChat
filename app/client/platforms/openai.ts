@@ -304,7 +304,7 @@ export class ChatGPTApi implements LLMApi {
         );
       }
       if (shouldStream) {
-        let index = -1;
+        const callsByIndex = new Map<number, ChatMessageTool>();
         const [tools, funcs] = usePluginStore
           .getState()
           .getAsTools(
@@ -332,23 +332,23 @@ export class ChatGPTApi implements LLMApi {
 
             if (!choices?.length) return { isThinking: false, content: "" };
 
-            const tool_calls = choices[0]?.delta?.tool_calls;
-            if (tool_calls?.length > 0) {
-              const id = tool_calls[0]?.id;
-              const args = tool_calls[0]?.function?.arguments;
-              if (id) {
-                index += 1;
-                runTools.push({
+            for (const delta of choices[0]?.delta?.tool_calls ?? []) {
+              const { id, type, index, function: fn } = delta;
+              const call =
+                index != null ? callsByIndex.get(index) : runTools.at(-1);
+              if (id && call?.id !== id) {
+                const tool = {
                   id,
-                  type: tool_calls[0]?.type,
+                  type,
                   function: {
-                    name: tool_calls[0]?.function?.name as string,
-                    arguments: args,
+                    name: fn?.name ?? "",
+                    arguments: fn?.arguments ?? "",
                   },
-                });
-              } else {
-                // @ts-ignore
-                runTools[index]["function"]["arguments"] += args;
+                };
+                callsByIndex.set(index ?? runTools.length, tool);
+                runTools.push(tool);
+              } else if (call?.function && fn?.arguments) {
+                call.function.arguments += fn.arguments;
               }
             }
 
@@ -389,8 +389,7 @@ export class ChatGPTApi implements LLMApi {
             toolCallMessage: any,
             toolCallResult: any[],
           ) => {
-            // reset index value
-            index = -1;
+            callsByIndex.clear();
             // @ts-ignore
             requestPayload?.messages?.splice(
               // @ts-ignore
