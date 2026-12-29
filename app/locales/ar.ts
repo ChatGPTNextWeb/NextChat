@@ -290,6 +290,13 @@ const ar: PartialLocaleType = {
     },
 
     Access: {
+      Bedrock: {
+        Key: "مفتاح Bedrock API",
+        Hint: "اتركه فارغًا لاستخدام مفتاح الخادم أو بيانات اعتماد IAM المهيأة عليه.",
+        Region: "منطقة AWS",
+        Server: "خادم NextChat",
+        Refresh: "تحديث النماذج",
+      },
       SaasStart: {
         Title: "استخدام NextChat AI",
         Label: "(أفضل حل من حيث التكلفة)",
@@ -304,7 +311,7 @@ const ar: PartialLocaleType = {
       },
       CustomEndpoint: {
         Title: "واجهة مخصصة",
-        SubTitle: "هل تستخدم خدمة Azure أو OpenAI مخصصة",
+        SubTitle: "إعداد موفّر النماذج وبيانات الاعتماد",
       },
       Provider: {
         Title: "موفر الخدمة النموذجية",

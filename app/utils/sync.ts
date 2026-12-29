@@ -30,9 +30,17 @@ export type GetStoreState<T> = T extends { getState: () => infer U }
   ? NonFunctionFields<U>
   : never;
 
+// The Bedrock key and the server that may receive it are device-local.
+// In particular, a synced profile must never redirect an existing key.
+function portableAccess<T extends object>(value: T & { bedrockApiKey?: string; bedrockServer?: string }) {
+  const { bedrockApiKey, bedrockServer, ...settings } = value;
+  return settings;
+}
+
 const LocalStateSetters = {
   [StoreKey.Chat]: useChatStore.setState,
-  [StoreKey.Access]: useAccessStore.setState,
+  [StoreKey.Access]: (value: Partial<GetStoreState<typeof useAccessStore>>) =>
+    useAccessStore.setState(portableAccess(value)),
   [StoreKey.Config]: useAppConfig.setState,
   [StoreKey.Mask]: useMaskStore.setState,
   [StoreKey.Prompt]: usePromptStore.setState,
@@ -40,7 +48,7 @@ const LocalStateSetters = {
 
 const LocalStateGetters = {
   [StoreKey.Chat]: () => getNonFunctionFileds(useChatStore.getState()),
-  [StoreKey.Access]: () => getNonFunctionFileds(useAccessStore.getState()),
+  [StoreKey.Access]: () => portableAccess(getNonFunctionFileds(useAccessStore.getState())),
   [StoreKey.Config]: () => getNonFunctionFileds(useAppConfig.getState()),
   [StoreKey.Mask]: () => getNonFunctionFileds(useMaskStore.getState()),
   [StoreKey.Prompt]: () => getNonFunctionFileds(usePromptStore.getState()),

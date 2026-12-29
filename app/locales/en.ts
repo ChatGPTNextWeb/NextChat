@@ -314,6 +314,13 @@ const en: LocaleType = {
       NoAccess: "Enter API Key to check balance",
     },
     Access: {
+      Bedrock: {
+        Key: "Bedrock API key",
+        Hint: "Leave blank to use the server’s configured key or IAM credentials.",
+        Region: "AWS Region",
+        Server: "NextChat server",
+        Refresh: "Refresh models",
+      },
       SaasStart: {
         Title: "Use NextChat AI",
         Label: " (Most Cost-Effective Option)",
@@ -328,11 +335,11 @@ const en: LocaleType = {
       },
       CustomEndpoint: {
         Title: "Custom Endpoint",
-        SubTitle: "Use custom Azure or OpenAI service",
+        SubTitle: "Configure a model provider and its credentials",
       },
       Provider: {
         Title: "Model Provider",
-        SubTitle: "Select Azure or OpenAI",
+        SubTitle: "Select a model provider",
       },
       OpenAI: {
         ApiKey: {

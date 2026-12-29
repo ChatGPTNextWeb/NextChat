@@ -32,6 +32,7 @@ import {
   showToast,
 } from "./ui-lib";
 import { ModelConfigList } from "./model-config";
+import { BedrockSettings } from "./bedrock-settings";
 
 import { IconButton } from "./button";
 import {
@@ -611,7 +612,8 @@ export function Settings() {
     return (
       accessStore.hideBalanceQuery ||
       isOpenAiUrl ||
-      accessStore.provider === ServiceProvider.Azure
+      accessStore.provider === ServiceProvider.Azure ||
+      accessStore.provider === ServiceProvider.Bedrock
     );
   }, [
     accessStore.hideBalanceQuery,
@@ -1849,6 +1851,7 @@ export function Settings() {
                   </ListItem>
 
                   {openAIConfigComponent}
+                  {accessStore.provider === ServiceProvider.Bedrock && <BedrockSettings />}
                   {azureConfigComponent}
                   {googleConfigComponent}
                   {anthropicConfigComponent}

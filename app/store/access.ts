@@ -68,6 +68,11 @@ const DEFAULT_ACCESS_STATE = {
 
   provider: ServiceProvider.OpenAI,
 
+  // Bedrock always uses a NextChat Node server for AWS requests.
+  bedrockApiKey: "",
+  bedrockRegion: "",
+  bedrockServer: "",
+
   // openai
   openaiUrl: DEFAULT_OPENAI_URL,
   openaiApiKey: "",
@@ -235,6 +240,7 @@ export const useAccessStore = createPersistStore(
         this.isValidAzure() ||
         this.isValidGoogle() ||
         this.isValidAnthropic() ||
+        ensure(get(), ["bedrockApiKey"]) ||
         this.isValidBaidu() ||
         this.isValidByteDance() ||
         this.isValidAlibaba() ||
@@ -265,7 +271,9 @@ export const useAccessStore = createPersistStore(
           if (defaultModel !== "") {
             const [model, providerName] = getModelProvider(defaultModel);
             DEFAULT_CONFIG.modelConfig.model = model;
-            DEFAULT_CONFIG.modelConfig.providerName = providerName as any;
+            DEFAULT_CONFIG.modelConfig.providerName = providerName?.toLowerCase() === "bedrock"
+              ? ServiceProvider.Bedrock
+              : providerName as ServiceProvider;
           }
 
           return res;

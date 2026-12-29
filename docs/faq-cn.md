@@ -7,6 +7,12 @@
 
 # 部署相关问题
 
+## 如何使用 Amazon Bedrock？
+
+在设置中选择 **Bedrock**，并连接运行 NextChat Node 接口的服务器。
+请参阅 [Bedrock 配置指南](amazon-bedrock.md)，了解 Runtime、Mantle、模型 ID、
+API 密钥及 AWS 凭证的使用方法。
+
 各种部署方式详细教程参考：https://rptzik3toh.feishu.cn/docx/XtrdduHwXoSCGIxeFLlcEPsdn8b
 
 ## 为什么 Docker 部署版本一直提示更新

@@ -312,6 +312,13 @@ const ko: PartialLocaleType = {
     },
 
     Access: {
+      Bedrock: {
+        Key: "Bedrock API 키",
+        Hint: "서버의 키 또는 IAM 자격 증명을 사용하려면 비워 두세요.",
+        Region: "AWS 리전",
+        Server: "NextChat 서버",
+        Refresh: "모델 새로 고침",
+      },
       SaasStart: {
         Title: "NextChat AI 사용하기",
         Label: "(가장 비용 효율적인 솔루션)",
@@ -327,7 +334,7 @@ const ko: PartialLocaleType = {
       },
       CustomEndpoint: {
         Title: "커스텀 엔드포인트",
-        SubTitle: "커스텀 Azure 또는 OpenAI 서비스를 사용할지 여부",
+        SubTitle: "모델 제공업체 및 자격 증명 설정",
       },
       Provider: {
         Title: "모델 서비스 제공업체",

@@ -293,6 +293,13 @@ const vi: PartialLocaleType = {
     },
 
     Access: {
+      Bedrock: {
+        Key: "Khóa API Bedrock",
+        Hint: "Để trống để dùng khóa hoặc thông tin xác thực IAM của máy chủ.",
+        Region: "Khu vực AWS",
+        Server: "Máy chủ NextChat",
+        Refresh: "Làm mới mô hình",
+      },
       SaasStart: {
         Title: "Sử dụng NextChat AI",
         Label: "(Giải pháp tiết kiệm chi phí nhất)",
@@ -308,7 +315,7 @@ const vi: PartialLocaleType = {
       },
       CustomEndpoint: {
         Title: "Giao diện tùy chỉnh",
-        SubTitle: "Có sử dụng dịch vụ Azure hoặc OpenAI tùy chỉnh không",
+        SubTitle: "Thiết lập nhà cung cấp mô hình và thông tin xác thực",
       },
       Provider: {
         Title: "Nhà cung cấp dịch vụ mô hình",

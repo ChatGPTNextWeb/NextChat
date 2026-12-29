@@ -306,6 +306,13 @@ const it: PartialLocaleType = {
     },
 
     Access: {
+      Bedrock: {
+        Key: "Chiave API Bedrock",
+        Hint: "Lascia vuoto per usare la chiave o le credenziali IAM del server.",
+        Region: "Regione AWS",
+        Server: "Server NextChat",
+        Refresh: "Aggiorna modelli",
+      },
       SaasStart: {
         Title: "Usa NextChat AI",
         Label: "(La soluzione più conveniente)",
@@ -321,7 +328,7 @@ const it: PartialLocaleType = {
       },
       CustomEndpoint: {
         Title: "Interfaccia personalizzata",
-        SubTitle: "Utilizzare servizi Azure o OpenAI personalizzati",
+        SubTitle: "Configura il fornitore di modelli e le credenziali",
       },
       Provider: {
         Title: "Fornitore del modello",

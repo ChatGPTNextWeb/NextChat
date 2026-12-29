@@ -294,6 +294,13 @@ const bn: PartialLocaleType = {
     },
 
     Access: {
+      Bedrock: {
+        Key: "Bedrock API কী",
+        Hint: "সার্ভারের কী বা IAM পরিচয়পত্র ব্যবহার করতে খালি রাখুন।",
+        Region: "AWS অঞ্চল",
+        Server: "NextChat সার্ভার",
+        Refresh: "মডেল রিফ্রেশ করুন",
+      },
       SaasStart: {
         Title: "NextChat AI ব্যবহার করুন",
         Label: "(সেরা মূল্যসাশ্রয়ী সমাধান)",
@@ -309,7 +316,7 @@ const bn: PartialLocaleType = {
       },
       CustomEndpoint: {
         Title: "স্বনির্ধারিত ইন্টারফেস",
-        SubTitle: "স্বনির্ধারিত Azure বা OpenAI সার্ভিস ব্যবহার করবেন কি?",
+        SubTitle: "মডেল প্রদানকারী ও তার পরিচয়পত্র কনফিগার করুন",
       },
       Provider: {
         Title: "মডেল পরিষেবা প্রদানকারী",

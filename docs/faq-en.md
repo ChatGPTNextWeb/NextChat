@@ -7,6 +7,12 @@
 
 # Deployment Related Questions
 
+## How do I use Amazon Bedrock?
+
+Choose **Bedrock** in Settings and use a server running the Node API.
+See [Bedrock setup](amazon-bedrock.md) for Runtime, Mantle, model IDs,
+API keys and AWS credential setup.
+
 ## Why does the Docker deployment version always prompt for updates
 
 The Docker version is equivalent to the stable version, and the latest Docker is always consistent with the latest release version. Currently, our release frequency is once every one to two days, so the Docker version will always be one to two days behind the latest commit, which is expected.

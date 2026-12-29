@@ -295,6 +295,13 @@ const id: PartialLocaleType = {
     },
 
     Access: {
+      Bedrock: {
+        Key: "Kunci API Bedrock",
+        Hint: "Kosongkan untuk menggunakan kunci atau kredensial IAM server.",
+        Region: "Wilayah AWS",
+        Server: "Server NextChat",
+        Refresh: "Muat ulang model",
+      },
       SaasStart: {
         Title: "Gunakan NextChat AI",
         Label: "(Solusi paling hemat biaya)",
@@ -310,7 +317,7 @@ const id: PartialLocaleType = {
       },
       CustomEndpoint: {
         Title: "Antarmuka Kustom",
-        SubTitle: "Apakah akan menggunakan layanan Azure atau OpenAI kustom",
+        SubTitle: "Atur penyedia model dan kredensialnya",
       },
       Provider: {
         Title: "Penyedia Layanan Model",
