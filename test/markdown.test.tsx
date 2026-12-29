@@ -21,6 +21,16 @@ describe("Markdown table line breaks", () => {
     expect(html).toMatch(/<strong>一<br\/>\s*二<\/strong>/);
   });
 
+  test("keeps break-only link labels visible in table cells", () => {
+    const html = renderMarkdown(
+      "| Links |\n| --- |\n| [<br>](/br) [A<br>B](/ab) |\n| [**<br/>**][ref] |\n\n[ref]: /ref",
+    );
+
+    expect(html).toContain('<a href="/br">&lt;br&gt;</a>');
+    expect(html).toMatch(/<a href="\/ab">A<br\/>\s*B<\/a>/);
+    expect(html).toContain('<a href="/ref"><strong>&lt;br/&gt;</strong></a>');
+  });
+
   test("keeps code, escaped tags and other HTML literal", () => {
     const html = renderMarkdown(
       "| 示例 |\n| --- |\n| `<br>` \\<br> <br class=x> <i>文字</i> |",
