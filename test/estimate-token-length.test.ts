@@ -9,6 +9,7 @@ describe("estimateTokenLength", () => {
   test("counts other ASCII characters as 0.5 each", () => {
     expect(estimateTokenLength("1234")).toBeCloseTo(2);
     expect(estimateTokenLength("   ")).toBeCloseTo(1.5);
+    expect(estimateTokenLength("[\\]^_`")).toBeCloseTo(3);
   });
 
   test("counts non-ASCII characters as 1.5 each", () => {

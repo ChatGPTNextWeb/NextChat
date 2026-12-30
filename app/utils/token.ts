@@ -6,8 +6,10 @@ export function estimateTokenLength(input: string): number {
 
     if (charCode < 128) {
       // ASCII character
-      if (charCode <= 122 && charCode >= 65) {
-        // a-Z
+      if (
+        (charCode >= 65 && charCode <= 90) ||
+        (charCode >= 97 && charCode <= 122)
+      ) {
         tokenLength += 0.25;
       } else {
         tokenLength += 0.5;
