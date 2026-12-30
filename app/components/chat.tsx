@@ -1156,7 +1156,9 @@ function _Chat() {
             m.streaming = false;
           }
 
-          if (m.content.length === 0) {
+          // A token-limit stop can leave an empty body. Keep the cut-off
+          // marker instead of replacing it with a generic empty error.
+          if (m.content.length === 0 && !m.truncated) {
             m.isError = true;
             m.content = prettyObject({
               error: true,
@@ -1789,7 +1791,10 @@ function _Chat() {
                   const isContext = i < context.length;
                   const showActions =
                     i > 0 &&
-                    !(message.preview || message.content.length === 0) &&
+                    !(
+                      message.preview ||
+                      (message.content.length === 0 && !message.truncated)
+                    ) &&
                     !isContext;
                   const showTyping = message.preview || message.streaming;
 
@@ -1986,6 +1991,11 @@ function _Chat() {
                               parentRef={scrollRef}
                               defaultShow={i >= messages.length - 6}
                             />
+                            {message.truncated && !message.streaming && (
+                              <div className={styles["chat-message-truncated"]}>
+                                {Locale.Chat.Truncated}
+                              </div>
+                            )}
                             {getMessageImages(message).length == 1 && (
                               <img
                                 className={styles["chat-message-item-image"]}

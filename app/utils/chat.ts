@@ -11,6 +11,7 @@ import {
 } from "@fortaine/fetch-event-source";
 import { prettyObject } from "./format";
 import { fetch as tauriFetch } from "./stream";
+import { observeStreamChunk, shouldReportEmptyResponse } from "./stream-finish";
 
 export function compressImage(file: Blob, maxSize: number): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -193,13 +194,16 @@ export function stream(
   let running = false;
   let runTools: any[] = [];
   let responseRes: Response;
+  const finishState = { truncated: false };
 
   // animate response to make it looks smooth
   function animateResponseText() {
     if (finished || controller.signal.aborted) {
       responseText += remainText;
       console.log("[Response Animation] finished");
-      if (responseText?.length === 0) {
+      if (
+        shouldReportEmptyResponse(responseText ?? "", finishState.truncated)
+      ) {
         options.onError?.(new Error("empty response from server"));
       }
       return;
@@ -281,6 +285,8 @@ export function stream(
             // call again
             console.debug("[ChatAPI] restart");
             running = false;
+            // The next completion has its own finish reason.
+            finishState.truncated = false;
             chatApi(chatPath, headers, requestPayload, tools); // call fetchEventSource
           }, 60);
         });
@@ -291,7 +297,9 @@ export function stream(
       }
       console.debug("[ChatAPI] end");
       finished = true;
-      options.onFinish(responseText + remainText, responseRes); // 将res传递给onFinish
+      options.onFinish(responseText + remainText, responseRes, {
+        truncated: finishState.truncated,
+      }); // 将res传递给onFinish
     }
   };
 
@@ -366,6 +374,7 @@ export function stream(
         if (!text || text.trim().length === 0) {
           return;
         }
+        observeStreamChunk(finishState, text);
         try {
           const chunk = parseSSE(text, runTools);
           if (chunk) {
@@ -419,13 +428,16 @@ export function streamWithThink(
   let isInThinkingMode = false;
   let lastIsThinking = false;
   let lastIsThinkingTagged = false; //between <think> and </think> tags
+  const finishState = { truncated: false };
 
   // animate response to make it looks smooth
   function animateResponseText() {
     if (finished || controller.signal.aborted) {
       responseText += remainText;
       console.log("[Response Animation] finished");
-      if (responseText?.length === 0) {
+      if (
+        shouldReportEmptyResponse(responseText ?? "", finishState.truncated)
+      ) {
         options.onError?.(new Error("empty response from server"));
       }
       return;
@@ -507,6 +519,8 @@ export function streamWithThink(
             // call again
             console.debug("[ChatAPI] restart");
             running = false;
+            // The next completion has its own finish reason.
+            finishState.truncated = false;
             chatApi(chatPath, headers, requestPayload, tools); // call fetchEventSource
           }, 60);
         });
@@ -517,7 +531,9 @@ export function streamWithThink(
       }
       console.debug("[ChatAPI] end");
       finished = true;
-      options.onFinish(responseText + remainText, responseRes);
+      options.onFinish(responseText + remainText, responseRes, {
+        truncated: finishState.truncated,
+      });
     }
   };
 
@@ -592,6 +608,8 @@ export function streamWithThink(
         if (!text || text.trim().length === 0) {
           return;
         }
+        // The length/max_tokens chunk often has an empty delta, which parseSSE drops.
+        observeStreamChunk(finishState, text);
         try {
           const chunk = parseSSE(text, runTools);
           // Skip if content is empty

@@ -58,6 +58,13 @@ export type ChatMessage = RequestMessage & {
   date: string;
   streaming?: boolean;
   isError?: boolean;
+  /** True when the provider stopped because the token cap was reached. */
+  truncated?: boolean;
+  /**
+   * Clock captured when this user message was sent. Replayed on later
+   * requests so the prefix stays byte-stable, and not shown in the chat.
+   */
+  timeNote?: string;
   id: string;
   model?: ModelType;
   tools?: ChatMessageTool[];
@@ -200,6 +207,79 @@ function fillTemplateWith(input: string, modelConfig: ModelConfig) {
   });
 
   return output;
+}
+
+/** gpt-* / chatgpt-* chats inject a system prompt. The clock must not live in it. */
+export function shouldInjectSystemPrompt(
+  model: string | undefined,
+  enabled: boolean | undefined,
+) {
+  return (
+    !!enabled &&
+    !!model &&
+    (model.startsWith("gpt-") || model.startsWith("chatgpt-"))
+  );
+}
+
+export function renderInjectedSystemPrompt(modelConfig: ModelConfig) {
+  return fillTemplateWith("", {
+    ...modelConfig,
+    template: DEFAULT_SYSTEM_TEMPLATE,
+  });
+}
+
+/**
+ * Stable prefix first. The memory summary is rewritten when it refreshes, so it
+ * has to come after the mask context or that refresh invalidates the mask too.
+ */
+export function concatPromptMessages(
+  systemPrompts: ChatMessage[],
+  contextPrompts: ChatMessage[],
+  longTermMemoryPrompts: ChatMessage[],
+  historyMessages: ChatMessage[],
+): ChatMessage[] {
+  return [
+    ...systemPrompts,
+    ...contextPrompts,
+    ...longTermMemoryPrompts,
+    ...historyMessages,
+  ];
+}
+
+/**
+ * Append a stored clock to user messages that have one. The stamp is fixed
+ * when the message is sent, so later turns send the same bytes and a prefix
+ * cache can match. Messages without a stamp are left untouched.
+ */
+export function applyStoredTimeNotes(messages: ChatMessage[]): ChatMessage[] {
+  return messages.map((message) => {
+    if (message.role !== "user" || !message.timeNote || message.isMcpResponse) {
+      return message;
+    }
+    const note = `Current time: ${message.timeNote}`;
+    if (typeof message.content === "string") {
+      return {
+        ...message,
+        content: message.content ? `${message.content}\n\n${note}` : note,
+      };
+    }
+    // Non-vision requests forward only the first text part.
+    let attached = false;
+    const content = message.content.map((part) => {
+      if (!attached && part.type === "text") {
+        attached = true;
+        return {
+          ...part,
+          text: part.text ? `${part.text}\n\n${note}` : note,
+        };
+      }
+      return part;
+    });
+    return {
+      ...message,
+      content: attached ? content : [...content, { type: "text", text: note }],
+    };
+  });
 }
 
 async function getMcpSystemPrompt(accessCode: string): Promise<string> {
@@ -441,7 +521,21 @@ export const useChatStore = createPersistStore(
 
         // get recent messages
         const recentMessages = await get().getMessagesWithMemory();
-        const sendMessages = recentMessages.concat(userMessage);
+        // Capture the clock once, on the saved message, and replay that same
+        // stamp on every later request. A fresh Date() here would change the
+        // previous user message and bust the prefix cache.
+        if (
+          shouldInjectSystemPrompt(
+            modelConfig.model,
+            modelConfig.enableInjectSystemPrompts,
+          ) &&
+          !isMcpResponse
+        ) {
+          userMessage.timeNote = new Date().toString();
+        }
+        const sendMessages = applyStoredTimeNotes(
+          recentMessages.concat(userMessage),
+        );
         const messageIndex = session.messages.length + 1;
 
         // save user's and bot's message
@@ -470,12 +564,19 @@ export const useChatStore = createPersistStore(
               session.messages = session.messages.concat();
             });
           },
-          async onFinish(message) {
+          async onFinish(message, _responseRes, info) {
             botMessage.streaming = false;
+            if (info?.truncated) {
+              botMessage.truncated = true;
+            }
             if (message) {
               botMessage.content = message;
               botMessage.date = new Date().toLocaleString();
               get().onNewMessage(botMessage, session);
+            } else {
+              get().updateTargetSession(session, (session) => {
+                session.messages = session.messages.concat();
+              });
             }
             ChatControllerPool.remove(session.id, botMessage.id);
           },
@@ -550,10 +651,10 @@ export const useChatStore = createPersistStore(
         const contextPrompts = session.mask.context.slice();
 
         // system prompts, to get close to OpenAI Web ChatGPT
-        const shouldInjectSystemPrompts =
-          modelConfig.enableInjectSystemPrompts &&
-          (session.mask.modelConfig.model.startsWith("gpt-") ||
-            session.mask.modelConfig.model.startsWith("chatgpt-"));
+        const shouldInjectSystemPrompts = shouldInjectSystemPrompt(
+          session.mask.modelConfig.model,
+          modelConfig.enableInjectSystemPrompts,
+        );
 
         const mcpEnabled = await isMcpEnabled();
         const mcpSystemPrompt = mcpEnabled
@@ -567,10 +668,7 @@ export const useChatStore = createPersistStore(
             createMessage({
               role: "system",
               content:
-                fillTemplateWith("", {
-                  ...modelConfig,
-                  template: DEFAULT_SYSTEM_TEMPLATE,
-                }) + mcpSystemPrompt,
+                renderInjectedSystemPrompt(modelConfig) + mcpSystemPrompt,
             }),
           ];
         } else if (mcpEnabled) {
@@ -605,12 +703,12 @@ export const useChatStore = createPersistStore(
           totalMessageCount - modelConfig.historyMessageCount,
         );
 
-        // lets concat send messages, including 4 parts:
-        // 0. system prompt: to get close to OpenAI Web ChatGPT
-        // 1. long term memory: summarized memory messages
-        // 2. pre-defined in-context prompts
-        // 3. short term memory: latest n messages
-        // 4. newest input message
+        // Prompt prefix, most stable first, so a provider cache can reuse it:
+        // 0. system prompt (no clock)
+        // 1. mask context, which changes only when the mask changes
+        // 2. long term memory, rewritten when the summary refreshes
+        // 3. recent history
+        // 4. newest input (its clock is stored on the message; see onUserInput)
         const memoryStartIndex = shouldSendLongTermMemory
           ? Math.min(longTermMemoryStartIndex, shortTermMemoryStartIndex)
           : shortTermMemoryStartIndex;
@@ -631,12 +729,12 @@ export const useChatStore = createPersistStore(
           reversedRecentMessages.push(msg);
         }
         // concat all messages
-        const recentMessages = [
-          ...systemPrompts,
-          ...longTermMemoryPrompts,
-          ...contextPrompts,
-          ...reversedRecentMessages.reverse(),
-        ];
+        const recentMessages = concatPromptMessages(
+          systemPrompts,
+          contextPrompts,
+          longTermMemoryPrompts,
+          reversedRecentMessages.reverse(),
+        );
 
         return recentMessages;
       },

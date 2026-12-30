@@ -419,6 +419,17 @@
   margin-top: 5px;
 }
 
+.chat-message-truncated {
+  margin-top: 8px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #c2410c;
+
+  :global(.dark) & {
+    color: #fdba74;
+  }
+}
+
 .chat-message-tools {
   font-size: 12px;
   color: #aaa;

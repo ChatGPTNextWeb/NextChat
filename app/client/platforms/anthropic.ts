@@ -14,6 +14,7 @@ import { preProcessImageContent, stream } from "@/app/utils/chat";
 import { cloudflareAIGatewayUrl } from "@/app/utils/cloudflare";
 import { RequestPayload } from "./openai";
 import { fetch } from "@/app/utils/stream";
+import { isTruncatedFinishChunk } from "@/app/utils/stream-finish";
 
 export type MultiBlockContent = {
   type: "image" | "text";
@@ -333,7 +334,9 @@ export class ClaudeApi implements LLMApi {
         const resJson = await res.json();
 
         const message = this.extractMessage(resJson);
-        options.onFinish(message, res);
+        options.onFinish(message, res, {
+          truncated: isTruncatedFinishChunk(resJson),
+        });
       } catch (e) {
         console.error("failed to chat", e);
         options.onError?.(e as Error);

@@ -83,6 +83,7 @@ const cn = {
     },
     Rename: "重命名对话",
     Typing: "正在输入…",
+    Truncated: "回复已截断（达到 token 上限）。",
     Input: (submitKey: string) => {
       var inputHints = `${submitKey} 发送`;
       if (submitKey === String(SubmitKey.Enter)) {
