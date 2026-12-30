@@ -73,6 +73,24 @@ const ClaudeMapper = {
 
 const keys = ["claude-2, claude-instant-1"];
 
+const CLAUDE_5_MODEL =
+  /^claude-(?:fable|haiku|mythos|opus|sonnet)-5(?:[-.]|$)/i;
+
+export function isClaude5Model(model: string): boolean {
+  return CLAUDE_5_MODEL.test(model);
+}
+
+export function omitClaude5SamplingParams(
+  request: AnthropicChatRequest,
+): AnthropicChatRequest {
+  if (!isClaude5Model(request.model)) return request;
+  const result: AnthropicChatRequest = { ...request };
+  delete result.temperature;
+  delete result.top_p;
+  delete result.top_k;
+  return result;
+}
+
 export class ClaudeApi implements LLMApi {
   speech(options: SpeechOptions): Promise<ArrayBuffer> {
     throw new Error("Method not implemented.");
@@ -179,7 +197,7 @@ export class ClaudeApi implements LLMApi {
       });
     }
 
-    const requestBody: AnthropicChatRequest = {
+    const requestBody = omitClaude5SamplingParams({
       messages: prompt,
       stream: shouldStream,
 
@@ -189,7 +207,7 @@ export class ClaudeApi implements LLMApi {
       top_p: modelConfig.top_p,
       // top_k: modelConfig.top_k,
       top_k: 5,
-    };
+    });
 
     const path = this.path(Anthropic.ChatPath);
 
@@ -224,7 +242,11 @@ export class ClaudeApi implements LLMApi {
           let chunkJson:
             | undefined
             | {
-                type: "content_block_delta" | "content_block_stop" | "message_delta" | "message_stop";
+                type:
+                  | "content_block_delta"
+                  | "content_block_stop"
+                  | "message_delta"
+                  | "message_stop";
                 content_block?: {
                   type: "tool_use";
                   id: string;
@@ -243,8 +265,11 @@ export class ClaudeApi implements LLMApi {
           // Handle refusal stop reason in message_delta
           if (chunkJson?.delta?.stop_reason === "refusal") {
             // Return a message to display to the user
-            const refusalMessage = "\n\n[Assistant refused to respond. Please modify your request and try again.]";
-            options.onError?.(new Error("Content policy violation: " + refusalMessage));
+            const refusalMessage =
+              "\n\n[Assistant refused to respond. Please modify your request and try again.]";
+            options.onError?.(
+              new Error("Content policy violation: " + refusalMessage),
+            );
             return refusalMessage;
           }
 
