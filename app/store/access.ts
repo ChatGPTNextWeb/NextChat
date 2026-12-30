@@ -27,6 +27,12 @@ import { DEFAULT_CONFIG } from "./config";
 import { getModelProvider } from "../utils/model";
 
 let fetchState = 0; // 0 not fetch, 1 fetching, 2 done
+// Keep this in memory: a saved setting may outlive a change to the server's BASE_URL.
+let openAIProxyUsesNativeEndpoint = false;
+
+export function usesNativeOpenAIProxy() {
+  return openAIProxyUsesNativeEndpoint;
+}
 
 const isApp = getClientConfig()?.buildMode === "export";
 
@@ -270,10 +276,13 @@ export const useAccessStore = createPersistStore(
 
           return res;
         })
-        .then((res: DangerConfig) => {
-          console.log("[Config] got config from server", res);
-          set(() => ({ ...res }));
-        })
+        .then(
+          ({ openAIProxyUsesNativeEndpoint: native, ...res }: DangerConfig) => {
+            openAIProxyUsesNativeEndpoint = native === true;
+            console.log("[Config] got config from server", res);
+            set(() => ({ ...res }));
+          },
+        )
         .catch(() => {
           console.error("[Config] failed to fetch config");
         })

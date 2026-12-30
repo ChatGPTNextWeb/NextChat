@@ -421,6 +421,7 @@ You are an AI assistant with access to system tools. Your role is to help users 
 `;
 
 export const SUMMARIZE_MODEL = "gpt-4o-mini";
+export const NATIVE_OPENAI_SUMMARIZE_MODEL = "gpt-6-luna";
 export const GEMINI_SUMMARIZE_MODEL = "gemini-pro";
 export const DEEPSEEK_SUMMARIZE_MODEL = "deepseek-chat";
 
@@ -444,6 +445,7 @@ export const KnowledgeCutOffDate: Record<string, string> = {
   "chatgpt-4o-latest": "2023-10",
   "gpt-4o-mini": "2023-10",
   "gpt-4o-mini-2024-07-18": "2023-10",
+  "gpt-6-luna": "2026-05",
   "gpt-4-vision-preview": "2023-04",
   "o1-mini-2024-09-12": "2023-10",
   "o1-mini": "2023-10",
@@ -479,6 +481,7 @@ export const VISION_MODEL_REGEXES = [
   /vision/,
   /gpt-4o/,
   /gpt-4\.1/,
+  /^gpt-6-luna$/,
   /claude.*[34]/,
   /gemini-1\.5/,
   /gemini-exp/,
@@ -744,7 +747,7 @@ const ai302Models = [
 
 let seq = 1000; // 内置的模型序号生成器从1000开始
 export const DEFAULT_MODELS = [
-  ...openaiModels.map((name) => ({
+  ...[...openaiModels, NATIVE_OPENAI_SUMMARIZE_MODEL].map((name) => ({
     name,
     available: true,
     sorted: seq++, // Global sequence sort(index)

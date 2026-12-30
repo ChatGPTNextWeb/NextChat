@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { getServerSideConfig } from "../../config/server";
+import { isNativeOpenAIProxyBase } from "../../utils/model";
 
 const serverConfig = getServerSideConfig();
 
@@ -15,6 +16,7 @@ const DANGER_CONFIG = {
   customModels: serverConfig.customModels,
   defaultModel: serverConfig.defaultModel,
   visionModels: serverConfig.visionModels,
+  openAIProxyUsesNativeEndpoint: isNativeOpenAIProxyBase(serverConfig.baseUrl),
 };
 
 declare global {
