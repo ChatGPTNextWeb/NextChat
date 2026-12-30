@@ -92,6 +92,10 @@ declare global {
       AI302_URL?: string;
       AI302_API_KEY?: string;
 
+      // Protoface
+      PROTOFACE_URL?: string;
+      PROTOFACE_API_KEY?: string;
+
       // custom template for preprocessing user input
       DEFAULT_INPUT_TEMPLATE?: string;
 
@@ -113,12 +117,12 @@ const ACCESS_CODES = (function getAccessCodes(): Set<string> {
   }
 })();
 
-function getApiKey(keys?: string) {
+function getApiKey(keys?: string, silent = false) {
   const apiKeyEnvVar = keys ?? "";
   const apiKeys = apiKeyEnvVar.split(",").map((v) => v.trim());
   const randomIndex = Math.floor(Math.random() * apiKeys.length);
   const apiKey = apiKeys[randomIndex];
-  if (apiKey) {
+  if (apiKey && !silent) {
     console.log(
       `[Server Config] using ${randomIndex + 1} of ${
         apiKeys.length
@@ -254,6 +258,9 @@ export const getServerSideConfig = () => {
     isAI302,
     ai302Url: process.env.AI302_URL,
     ai302ApiKey: getApiKey(process.env.AI302_API_KEY),
+
+    protofaceUrl: process.env.PROTOFACE_URL,
+    protofaceApiKey: getApiKey(process.env.PROTOFACE_API_KEY, true),
 
     gtmId: process.env.GTM_ID,
     gaId: process.env.GA_ID || DEFAULT_GA_ID,
