@@ -32,6 +32,8 @@ const en: LocaleType = {
   },
   ChatItem: {
     ChatItemCount: (count: number) => `${count} messages`,
+    Pin: "Pin",
+    Unpin: "Unpin",
   },
   Chat: {
     SubTitle: (count: number) => `${count} messages`,

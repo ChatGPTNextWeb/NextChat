@@ -30,6 +30,8 @@ const cn = {
   },
   ChatItem: {
     ChatItemCount: (count: number) => `${count} 条对话`,
+    Pin: "置顶",
+    Unpin: "取消置顶",
   },
   Chat: {
     SubTitle: (count: number) => `共 ${count} 条对话`,

@@ -1,4 +1,5 @@
 import DeleteIcon from "../icons/delete.svg";
+import PinIcon from "../icons/pin.svg";
 
 import styles from "./home.module.scss";
 import {
@@ -23,6 +24,8 @@ import clsx from "clsx";
 export function ChatItem(props: {
   onClick?: () => void;
   onDelete?: () => void;
+  onTogglePin?: () => void;
+  pinned?: boolean;
   title: string;
   count: number;
   time: string;
@@ -86,6 +89,19 @@ export function ChatItem(props: {
             </>
           )}
 
+          <div
+            className={clsx(styles["chat-item-pin"], {
+              [styles["chat-item-pinned"]]: props.pinned,
+            })}
+            title={props.pinned ? Locale.ChatItem.Unpin : Locale.ChatItem.Pin}
+            onClickCapture={(e) => {
+              props.onTogglePin?.();
+              e.preventDefault();
+              e.stopPropagation();
+            }}
+          >
+            <PinIcon />
+          </div>
           <div
             className={styles["chat-item-delete"]}
             onClickCapture={(e) => {
@@ -163,6 +179,8 @@ export function ChatList(props: { narrow?: boolean }) {
                 }}
                 narrow={props.narrow}
                 mask={item.mask}
+                pinned={item.pinned}
+                onTogglePin={() => chatStore.togglePinSession(i)}
               />
             ))}
             {provided.placeholder}
