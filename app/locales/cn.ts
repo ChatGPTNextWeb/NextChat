@@ -483,6 +483,22 @@ const cn = {
           SubTitle: "样例：",
         },
       },
+      Vuto: {
+        ApiKey: {
+          Title: "接口密钥",
+          SubTitle: "使用自定义 Vuto API Key",
+          Placeholder: "Vuto API Key",
+        },
+        Endpoint: {
+          Title: "接口地址",
+          SubTitle: "样例：",
+        },
+        Console: {
+          Title: "获取接口密钥",
+          SubTitle: "在 Vuto 控制台创建和管理密钥",
+          Link: "vuto.ai/console/keys",
+        },
+      },
       ChatGLM: {
         ApiKey: {
           Title: "接口密钥",

@@ -21,6 +21,7 @@ import {
   DEFAULT_SYSTEM_TEMPLATE,
   GEMINI_SUMMARIZE_MODEL,
   DEEPSEEK_SUMMARIZE_MODEL,
+  VUTO_SUMMARIZE_MODEL,
   KnowledgeCutOffDate,
   MCP_SYSTEM_TEMPLATE,
   MCP_TOOLS_TEMPLATE,
@@ -146,6 +147,8 @@ function getSummarizeModel(
     return [GEMINI_SUMMARIZE_MODEL, ServiceProvider.Google];
   } else if (currentModel.startsWith("deepseek-")) {
     return [DEEPSEEK_SUMMARIZE_MODEL, ServiceProvider.DeepSeek];
+  } else if (currentModel.startsWith("vuto")) {
+    return [VUTO_SUMMARIZE_MODEL, ServiceProvider.Vuto];
   }
 
   return [currentModel, providerName];

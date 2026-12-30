@@ -32,6 +32,8 @@ export const DEEPSEEK_BASE_URL = "https://api.deepseek.com";
 
 export const XAI_BASE_URL = "https://api.x.ai";
 
+export const VUTO_BASE_URL = "https://vuto.ai/v2";
+
 export const CHATGLM_BASE_URL = "https://open.bigmodel.cn";
 
 export const SILICONFLOW_BASE_URL = "https://api.siliconflow.cn";
@@ -71,6 +73,7 @@ export enum ApiPath {
   Stability = "/api/stability",
   Artifacts = "/api/artifacts",
   XAI = "/api/xai",
+  Vuto = "/api/vuto",
   ChatGLM = "/api/chatglm",
   DeepSeek = "/api/deepseek",
   SiliconFlow = "/api/siliconflow",
@@ -130,6 +133,7 @@ export enum ServiceProvider {
   Stability = "Stability",
   Iflytek = "Iflytek",
   XAI = "XAI",
+  Vuto = "Vuto",
   ChatGLM = "ChatGLM",
   DeepSeek = "DeepSeek",
   SiliconFlow = "SiliconFlow",
@@ -157,6 +161,7 @@ export enum ModelProvider {
   Moonshot = "Moonshot",
   Iflytek = "Iflytek",
   XAI = "XAI",
+  Vuto = "Vuto",
   ChatGLM = "ChatGLM",
   DeepSeek = "DeepSeek",
   SiliconFlow = "SiliconFlow",
@@ -256,6 +261,12 @@ export const DeepSeek = {
 export const XAI = {
   ExampleEndpoint: XAI_BASE_URL,
   ChatPath: "v1/chat/completions",
+};
+
+export const Vuto = {
+  ExampleEndpoint: VUTO_BASE_URL,
+  ChatPath: "chat/completions",
+  ListModelPath: "models",
 };
 
 export const ChatGLM = {
@@ -423,6 +434,7 @@ You are an AI assistant with access to system tools. Your role is to help users 
 export const SUMMARIZE_MODEL = "gpt-4o-mini";
 export const GEMINI_SUMMARIZE_MODEL = "gemini-pro";
 export const DEEPSEEK_SUMMARIZE_MODEL = "deepseek-chat";
+export const VUTO_SUMMARIZE_MODEL = "vuto-2";
 
 export const KnowledgeCutOffDate: Record<string, string> = {
   default: "2021-09",
@@ -680,6 +692,8 @@ const xAIModes = [
   "grok-code-fast-1",
 ];
 
+const vutoModels = ["vuto-2"];
+
 const chatglmModels = [
   "glm-4-plus",
   "glm-4-0520",
@@ -907,6 +921,17 @@ export const DEFAULT_MODELS = [
       providerName: "302.AI",
       providerType: "ai302",
       sorted: 15,
+    },
+  })),
+  ...vutoModels.map((name) => ({
+    name,
+    available: true,
+    sorted: seq++,
+    provider: {
+      id: "vuto",
+      providerName: "Vuto",
+      providerType: "vuto",
+      sorted: 16,
     },
   })),
 ] as const;

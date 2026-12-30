@@ -468,6 +468,22 @@ const en: LocaleType = {
           SubTitle: "Example: ",
         },
       },
+      Vuto: {
+        ApiKey: {
+          Title: "Vuto API Key",
+          SubTitle: "Use a custom Vuto API Key",
+          Placeholder: "Vuto API Key",
+        },
+        Endpoint: {
+          Title: "Endpoint Address",
+          SubTitle: "Example: ",
+        },
+        Console: {
+          Title: "Get an API Key",
+          SubTitle: "Create and manage your keys in the Vuto console",
+          Link: "vuto.ai/console/keys",
+        },
+      },
       ChatGLM: {
         ApiKey: {
           Title: "ChatGLM API Key",

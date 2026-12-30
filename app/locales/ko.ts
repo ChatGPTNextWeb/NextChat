@@ -487,6 +487,22 @@ const ko: PartialLocaleType = {
           SubTitle: "예: ",
         },
       },
+      Vuto: {
+        ApiKey: {
+          Title: "Vuto API 키",
+          SubTitle: "커스텀 Vuto API 키 사용",
+          Placeholder: "Vuto API 키",
+        },
+        Endpoint: {
+          Title: "엔드포인트 주소",
+          SubTitle: "예: ",
+        },
+        Console: {
+          Title: "API 키 발급",
+          SubTitle: "Vuto 콘솔에서 키를 만들고 관리하세요",
+          Link: "vuto.ai/console/keys",
+        },
+      },
       ChatGLM: {
         ApiKey: {
           Title: "ChatGLM API 키",

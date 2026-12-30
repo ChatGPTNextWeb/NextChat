@@ -60,6 +60,7 @@ import {
   Alibaba,
   Moonshot,
   XAI,
+  Vuto,
   Google,
   GoogleSafetySettingsThreshold,
   OPENAI_BASE_URL,
@@ -1280,6 +1281,53 @@ export function Settings() {
     </>
   );
 
+  const VutoConfigComponent = accessStore.provider === ServiceProvider.Vuto && (
+    <>
+      <ListItem
+        title={Locale.Settings.Access.Vuto.Endpoint.Title}
+        subTitle={
+          Locale.Settings.Access.Vuto.Endpoint.SubTitle + Vuto.ExampleEndpoint
+        }
+      >
+        <input
+          aria-label={Locale.Settings.Access.Vuto.Endpoint.Title}
+          type="text"
+          value={accessStore.vutoUrl}
+          placeholder={Vuto.ExampleEndpoint}
+          onChange={(e) =>
+            accessStore.update(
+              (access) => (access.vutoUrl = e.currentTarget.value),
+            )
+          }
+        ></input>
+      </ListItem>
+      <ListItem
+        title={Locale.Settings.Access.Vuto.ApiKey.Title}
+        subTitle={Locale.Settings.Access.Vuto.ApiKey.SubTitle}
+      >
+        <PasswordInput
+          aria-label={Locale.Settings.Access.Vuto.ApiKey.Title}
+          value={accessStore.vutoApiKey}
+          type="text"
+          placeholder={Locale.Settings.Access.Vuto.ApiKey.Placeholder}
+          onChange={(e) => {
+            accessStore.update(
+              (access) => (access.vutoApiKey = e.currentTarget.value),
+            );
+          }}
+        />
+      </ListItem>
+      <ListItem
+        title={Locale.Settings.Access.Vuto.Console.Title}
+        subTitle={Locale.Settings.Access.Vuto.Console.SubTitle}
+      >
+        <Link href="https://vuto.ai/console/keys" target="_blank">
+          {Locale.Settings.Access.Vuto.Console.Link}
+        </Link>
+      </ListItem>
+    </>
+  );
+
   const chatglmConfigComponent = accessStore.provider ===
     ServiceProvider.ChatGLM && (
     <>
@@ -1861,6 +1909,7 @@ export function Settings() {
                   {stabilityConfigComponent}
                   {lflytekConfigComponent}
                   {XAIConfigComponent}
+                  {VutoConfigComponent}
                   {chatglmConfigComponent}
                   {siliconflowConfigComponent}
                   {ai302ConfigComponent}
