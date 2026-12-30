@@ -76,6 +76,7 @@ import {
   DeepSeek,
   SiliconFlow,
   AI302,
+  WowRouter,
 } from "../constant";
 import { Prompt, SearchService, usePromptStore } from "../store/prompt";
 import { ErrorBoundary } from "./error";
@@ -1499,6 +1500,47 @@ export function Settings() {
       </>
   );
 
+  const wowrouterConfigComponent = accessStore.provider ===
+    ServiceProvider.WowRouter && (
+    <>
+      <ListItem
+        title={Locale.Settings.Access.WowRouter.Endpoint.Title}
+        subTitle={
+          Locale.Settings.Access.WowRouter.Endpoint.SubTitle +
+          WowRouter.ExampleEndpoint
+        }
+      >
+        <input
+          aria-label={Locale.Settings.Access.WowRouter.Endpoint.Title}
+          type="text"
+          value={accessStore.wowrouterUrl}
+          placeholder={WowRouter.ExampleEndpoint}
+          onChange={(e) =>
+            accessStore.update(
+              (access) => (access.wowrouterUrl = e.currentTarget.value),
+            )
+          }
+        ></input>
+      </ListItem>
+      <ListItem
+        title={Locale.Settings.Access.WowRouter.ApiKey.Title}
+        subTitle={Locale.Settings.Access.WowRouter.ApiKey.SubTitle}
+      >
+        <PasswordInput
+          aria-label={Locale.Settings.Access.WowRouter.ApiKey.Title}
+          value={accessStore.wowrouterApiKey}
+          type="text"
+          placeholder={Locale.Settings.Access.WowRouter.ApiKey.Placeholder}
+          onChange={(e) => {
+            accessStore.update(
+              (access) => (access.wowrouterApiKey = e.currentTarget.value),
+            );
+          }}
+        />
+      </ListItem>
+    </>
+  );
+
   return (
     <ErrorBoundary>
       <div className="window-header" data-tauri-drag-region>
@@ -1864,6 +1906,7 @@ export function Settings() {
                   {chatglmConfigComponent}
                   {siliconflowConfigComponent}
                   {ai302ConfigComponent}
+                  {wowrouterConfigComponent}
                 </>
               )}
             </>
