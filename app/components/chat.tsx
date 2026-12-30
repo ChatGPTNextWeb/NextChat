@@ -78,6 +78,7 @@ import {
 } from "../utils";
 
 import { uploadImage as uploadImageRemote } from "@/app/utils/chat";
+import { sliceMessageWindow } from "../utils/message-window";
 
 import dynamic from "next/dynamic";
 
@@ -1347,60 +1348,45 @@ function _Chat() {
   }
 
   // preview messages
-  const renderMessages = useMemo(() => {
-    return context
-      .concat(session.messages as RenderMessage[])
-      .concat(
-        isLoading
-          ? [
-              {
-                ...createMessage({
-                  role: "assistant",
-                  content: "……",
-                }),
-                preview: true,
-              },
-            ]
-          : [],
-      )
-      .concat(
-        userInput.length > 0 && config.sendPreviewBubble
-          ? [
-              {
-                ...createMessage({
-                  role: "user",
-                  content: userInput,
-                }),
-                preview: true,
-              },
-            ]
-          : [],
-      );
-  }, [
-    config.sendPreviewBubble,
-    context,
-    isLoading,
-    session.messages,
-    userInput,
-  ]);
+  const draftPreview = config.sendPreviewBubble ? userInput : "";
+  const previews = useMemo(() => {
+    const items: RenderMessage[] = [];
+    if (isLoading) {
+      items.push({
+        ...createMessage({ role: "assistant", content: "……" }),
+        preview: true,
+      });
+    }
+    if (draftPreview) {
+      items.push({
+        ...createMessage({ role: "user", content: draftPreview }),
+        preview: true,
+      });
+    }
+    return items;
+  }, [isLoading, draftPreview]);
+  const messageCount =
+    context.length + session.messages.length + previews.length;
 
   const [msgRenderIndex, _setMsgRenderIndex] = useState(
-    Math.max(0, renderMessages.length - CHAT_PAGE_SIZE),
+    Math.max(0, messageCount - CHAT_PAGE_SIZE),
   );
 
   function setMsgRenderIndex(newIndex: number) {
-    newIndex = Math.min(renderMessages.length - CHAT_PAGE_SIZE, newIndex);
+    newIndex = Math.min(messageCount - CHAT_PAGE_SIZE, newIndex);
     newIndex = Math.max(0, newIndex);
     _setMsgRenderIndex(newIndex);
   }
 
-  const messages = useMemo(() => {
-    const endRenderIndex = Math.min(
-      msgRenderIndex + 3 * CHAT_PAGE_SIZE,
-      renderMessages.length,
-    );
-    return renderMessages.slice(msgRenderIndex, endRenderIndex);
-  }, [msgRenderIndex, renderMessages]);
+  const messages = useMemo(
+    () =>
+      sliceMessageWindow<RenderMessage>(
+        [context, session.messages, previews],
+        msgRenderIndex,
+        3 * CHAT_PAGE_SIZE,
+      ),
+    [context, session.messages, previews, msgRenderIndex],
+  );
 
   const onChatBodyScroll = (e: HTMLElement) => {
     const bottomHeight = e.scrollTop + e.clientHeight;
@@ -1425,7 +1411,7 @@ function _Chat() {
   };
 
   function scrollToBottom() {
-    setMsgRenderIndex(renderMessages.length - CHAT_PAGE_SIZE);
+    setMsgRenderIndex(messageCount - CHAT_PAGE_SIZE);
     scrollDomToBottom();
   }
 
