@@ -29,6 +29,7 @@ import Locale from "../locales";
 import { useNavigate } from "react-router-dom";
 import { useState } from "react";
 import clsx from "clsx";
+import { fetchPluginSchema } from "../utils/plugin-schema";
 
 export function PluginPage() {
   const navigate = useNavigate();
@@ -87,16 +88,7 @@ export function PluginPage() {
 
   const [loadUrl, setLoadUrl] = useState<string>("");
   const loadFromUrl = (loadUrl: string) =>
-    fetch(loadUrl)
-      .catch((e) => {
-        const p = new URL(loadUrl);
-        return fetch(`/api/proxy/${p.pathname}?${p.search}`, {
-          headers: {
-            "X-Base-URL": p.origin,
-          },
-        });
-      })
-      .then((res) => res.text())
+    fetchPluginSchema(loadUrl)
       .then((content) => {
         try {
           return JSON.stringify(JSON.parse(content), null, "  ");
