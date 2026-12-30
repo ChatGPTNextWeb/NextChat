@@ -322,18 +322,21 @@ export class ChatGPTApi implements LLMApi {
           (text: string, runTools: ChatMessageTool[]) => {
             // console.log("parseSSE", text, runTools);
             const json = JSON.parse(text);
-            const choices = json.choices as Array<{
-              delta: {
-                content: string;
-                tool_calls: ChatMessageTool[];
-                reasoning_content: string | null;
-              };
-            }>;
+            const choices = json.choices as
+              | Array<{
+                  finish_reason?: string | null;
+                  delta?: {
+                    content?: string | null;
+                    tool_calls?: ChatMessageTool[];
+                    reasoning_content?: string | null;
+                  };
+                }>
+              | undefined;
+            const choice = choices?.[0];
+            const isTruncated = choice?.finish_reason === "length";
 
-            if (!choices?.length) return { isThinking: false, content: "" };
-
-            const tool_calls = choices[0]?.delta?.tool_calls;
-            if (tool_calls?.length > 0) {
+            const tool_calls = choice?.delta?.tool_calls;
+            if (!isTruncated && tool_calls?.length) {
               const id = tool_calls[0]?.id;
               const args = tool_calls[0]?.function?.arguments;
               if (id) {
@@ -352,35 +355,11 @@ export class ChatGPTApi implements LLMApi {
               }
             }
 
-            const reasoning = choices[0]?.delta?.reasoning_content;
-            const content = choices[0]?.delta?.content;
-
-            // Skip if both content and reasoning_content are empty or null
-            if (
-              (!reasoning || reasoning.length === 0) &&
-              (!content || content.length === 0)
-            ) {
-              return {
-                isThinking: false,
-                content: "",
-              };
-            }
-
-            if (reasoning && reasoning.length > 0) {
-              return {
-                isThinking: true,
-                content: reasoning,
-              };
-            } else if (content && content.length > 0) {
-              return {
-                isThinking: false,
-                content: content,
-              };
-            }
-
+            const reasoning = choice?.delta?.reasoning_content;
             return {
-              isThinking: false,
-              content: "",
+              isThinking: Boolean(reasoning),
+              content: reasoning || choice?.delta?.content || "",
+              isTruncated,
             };
           },
           // processToolMessage, include tool_calls message and tool call results

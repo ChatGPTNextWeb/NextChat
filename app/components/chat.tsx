@@ -1156,7 +1156,7 @@ function _Chat() {
             m.streaming = false;
           }
 
-          if (m.content.length === 0) {
+          if (m.content.length === 0 && !m.isTruncated) {
             m.isError = true;
             m.content = prettyObject({
               error: true,
@@ -2022,6 +2022,14 @@ function _Chat() {
                               </div>
                             )}
                           </div>
+                          {message.isTruncated && (
+                            <div
+                              className={styles["chat-message-status"]}
+                              role="status"
+                            >
+                              {Locale.Chat.ResponseTruncated}
+                            </div>
+                          )}
                           {message?.audio_url && (
                             <div className={styles["chat-message-audio"]}>
                               <audio src={message.audio_url} controls />

@@ -179,7 +179,10 @@ export function stream(
   tools: any[],
   funcs: Record<string, Function>,
   controller: AbortController,
-  parseSSE: (text: string, runTools: any[]) => string | undefined,
+  parseSSE: (
+    text: string,
+    runTools: any[],
+  ) => string | { isTruncated: true } | undefined,
   processToolMessage: (
     requestPayload: any,
     toolCallMessage: any,
@@ -190,6 +193,7 @@ export function stream(
   let responseText = "";
   let remainText = "";
   let finished = false;
+  let isTruncated = false;
   let running = false;
   let runTools: any[] = [];
   let responseRes: Response;
@@ -199,7 +203,7 @@ export function stream(
     if (finished || controller.signal.aborted) {
       responseText += remainText;
       console.log("[Response Animation] finished");
-      if (responseText?.length === 0) {
+      if (!isTruncated && responseText?.length === 0) {
         options.onError?.(new Error("empty response from server"));
       }
       return;
@@ -221,7 +225,7 @@ export function stream(
 
   const finish = () => {
     if (!finished) {
-      if (!running && runTools.length > 0) {
+      if (!isTruncated && !running && runTools.length > 0) {
         const toolCallMessage = {
           role: "assistant",
           tool_calls: [...runTools],
@@ -291,7 +295,7 @@ export function stream(
       }
       console.debug("[ChatAPI] end");
       finished = true;
-      options.onFinish(responseText + remainText, responseRes); // 将res传递给onFinish
+      options.onFinish(responseText + remainText, responseRes, isTruncated);
     }
   };
 
@@ -368,8 +372,10 @@ export function stream(
         }
         try {
           const chunk = parseSSE(text, runTools);
-          if (chunk) {
+          if (typeof chunk === "string") {
             remainText += chunk;
+          } else if (chunk?.isTruncated) {
+            isTruncated = true;
           }
         } catch (e) {
           console.error("[Request] parse error", text, msg, e);
@@ -402,6 +408,7 @@ export function streamWithThink(
   ) => {
     isThinking: boolean;
     content: string | undefined;
+    isTruncated?: boolean;
   },
   processToolMessage: (
     requestPayload: any,
@@ -413,6 +420,7 @@ export function streamWithThink(
   let responseText = "";
   let remainText = "";
   let finished = false;
+  let isTruncated = false;
   let running = false;
   let runTools: any[] = [];
   let responseRes: Response;
@@ -425,7 +433,7 @@ export function streamWithThink(
     if (finished || controller.signal.aborted) {
       responseText += remainText;
       console.log("[Response Animation] finished");
-      if (responseText?.length === 0) {
+      if (!isTruncated && responseText?.length === 0) {
         options.onError?.(new Error("empty response from server"));
       }
       return;
@@ -447,7 +455,7 @@ export function streamWithThink(
 
   const finish = () => {
     if (!finished) {
-      if (!running && runTools.length > 0) {
+      if (!isTruncated && !running && runTools.length > 0) {
         const toolCallMessage = {
           role: "assistant",
           tool_calls: [...runTools],
@@ -517,7 +525,7 @@ export function streamWithThink(
       }
       console.debug("[ChatAPI] end");
       finished = true;
-      options.onFinish(responseText + remainText, responseRes);
+      options.onFinish(responseText + remainText, responseRes, isTruncated);
     }
   };
 
@@ -594,6 +602,7 @@ export function streamWithThink(
         }
         try {
           const chunk = parseSSE(text, runTools);
+          isTruncated ||= chunk?.isTruncated === true;
           // Skip if content is empty
           if (!chunk?.content || chunk.content.length === 0) {
             return;

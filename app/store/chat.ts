@@ -57,6 +57,7 @@ export type ChatMessageTool = {
 export type ChatMessage = RequestMessage & {
   date: string;
   streaming?: boolean;
+  isTruncated?: boolean;
   isError?: boolean;
   id: string;
   model?: ModelType;
@@ -399,7 +400,9 @@ export const useChatStore = createPersistStore(
 
         get().updateStat(message, targetSession);
 
-        get().checkMcpJson(message);
+        if (!message.isTruncated) {
+          get().checkMcpJson(message);
+        }
 
         get().summarizeSession(false, targetSession);
       },
@@ -470,12 +473,19 @@ export const useChatStore = createPersistStore(
               session.messages = session.messages.concat();
             });
           },
-          async onFinish(message) {
+          async onFinish(message, _response, isTruncated) {
             botMessage.streaming = false;
+            if (isTruncated) {
+              botMessage.isTruncated = true;
+            }
             if (message) {
               botMessage.content = message;
               botMessage.date = new Date().toLocaleString();
               get().onNewMessage(botMessage, session);
+            } else if (isTruncated) {
+              get().updateTargetSession(session, (session) => {
+                session.messages = session.messages.concat();
+              });
             }
             ChatControllerPool.remove(session.id, botMessage.id);
           },
@@ -626,7 +636,8 @@ export const useChatStore = createPersistStore(
           i -= 1
         ) {
           const msg = messages[i];
-          if (!msg || msg.isError) continue;
+          if (!msg || msg.isError || (msg.isTruncated && !msg.content.length))
+            continue;
           tokenCount += estimateTokenLength(getMessageTextContent(msg));
           reversedRecentMessages.push(msg);
         }
@@ -701,6 +712,7 @@ export const useChatStore = createPersistStore(
               startIndex < messages.length ? startIndex : messages.length - 1,
               messages.length,
             )
+            .filter((msg) => !msg.isTruncated || msg.content.length > 0)
             .concat(
               createMessage({
                 role: "user",
@@ -732,7 +744,8 @@ export const useChatStore = createPersistStore(
         );
         let toBeSummarizedMsgs = messages
           .filter((msg) => !msg.isError)
-          .slice(summarizeIndex);
+          .slice(summarizeIndex)
+          .filter((msg) => !msg.isTruncated || msg.content.length > 0);
 
         const historyMsgLength = countMessages(toBeSummarizedMsgs);
 
