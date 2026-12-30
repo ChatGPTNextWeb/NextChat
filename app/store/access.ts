@@ -23,7 +23,7 @@ import { getHeaders } from "../client/api";
 import { getClientConfig } from "../config/client";
 import { createPersistStore } from "../utils/store";
 import { ensure } from "../utils/clone";
-import { DEFAULT_CONFIG } from "./config";
+import { DEFAULT_CONFIG, useAppConfig } from "./config";
 import { getModelProvider } from "../utils/model";
 
 let fetchState = 0; // 0 not fetch, 1 fetching, 2 done
@@ -270,7 +270,21 @@ export const useAccessStore = createPersistStore(
 
           return res;
         })
-        .then((res: DangerConfig) => {
+        .then(({ defaultInputTemplate: template, ...res }: DangerConfig) => {
+          if (
+            typeof template === "string" &&
+            template !== DEFAULT_CONFIG.modelConfig.template
+          ) {
+            const { modelConfig } = useAppConfig.getState();
+            // Keep user edits when the runtime default arrives after hydration.
+            if (modelConfig.template === DEFAULT_CONFIG.modelConfig.template) {
+              useAppConfig.setState({
+                modelConfig: { ...modelConfig, template },
+              });
+            }
+            DEFAULT_CONFIG.modelConfig.template = template;
+          }
+
           console.log("[Config] got config from server", res);
           set(() => ({ ...res }));
         })

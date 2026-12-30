@@ -37,6 +37,7 @@ export enum Theme {
 }
 
 const config = getClientConfig();
+const buildInputTemplate = config?.template ?? DEFAULT_INPUT_TEMPLATE;
 
 export const DEFAULT_CONFIG = {
   lastUpdate: Date.now(), // timestamp, to merge state
@@ -77,7 +78,7 @@ export const DEFAULT_CONFIG = {
     compressModel: "",
     compressProviderName: "",
     enableInjectSystemPrompts: true,
-    template: config?.template ?? DEFAULT_INPUT_TEMPLATE,
+    template: buildInputTemplate,
     size: "1024x1024" as ModelSize,
     quality: "standard" as DalleQuality,
     style: "vivid" as DalleStyle,
@@ -200,6 +201,10 @@ export const useAppConfig = createPersistStore(
     merge(persistedState, currentState) {
       const state = persistedState as ChatConfig | undefined;
       if (!state) return { ...currentState };
+      // The runtime default may arrive before IndexedDB finishes loading.
+      if (state.modelConfig?.template === buildInputTemplate) {
+        state.modelConfig.template = DEFAULT_CONFIG.modelConfig.template;
+      }
       const models = currentState.models.slice();
       state.models.forEach((pModel) => {
         const idx = models.findIndex(
@@ -245,7 +250,7 @@ export const useAppConfig = createPersistStore(
         state.modelConfig.template =
           state.modelConfig.template !== DEFAULT_INPUT_TEMPLATE
             ? state.modelConfig.template
-            : config?.template ?? DEFAULT_INPUT_TEMPLATE;
+            : buildInputTemplate;
       }
 
       if (version < 4.1) {
