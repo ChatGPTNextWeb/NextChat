@@ -553,6 +553,17 @@ const en: LocaleType = {
           SubTitle: "Example: ",
         },
       },
+      Protoface: {
+        ApiKey: {
+          Title: "Protoface API Key",
+          SubTitle: "Use a custom Protoface API Key",
+          Placeholder: "Protoface API Key",
+        },
+        Endpoint: {
+          Title: "Endpoint Address",
+          SubTitle: "Example: ",
+        },
+      },
     },
 
     Model: "Model",
