@@ -82,6 +82,11 @@ const MergeStates: StateMerger = {
         remoteSession.messages.forEach((m) => {
           if (!localMessageIds.has(m.id)) {
             localSession.messages.push(m);
+            // keep lastUpdate in step with the newest merged message
+            const messageTime = new Date(m.date).getTime();
+            if (messageTime > localSession.lastUpdate) {
+              localSession.lastUpdate = messageTime;
+            }
           }
         });
 
