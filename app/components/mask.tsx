@@ -47,7 +47,11 @@ import {
 import { Updater } from "../typing";
 import { ModelConfigList } from "./model-config";
 import { FileName, Path } from "../constant";
-import { BUILTIN_MASK_STORE } from "../masks";
+import {
+  BUILTIN_MASK_STORE,
+  loadBuiltinMasks,
+  useBuiltinMaskStatus,
+} from "../masks";
 import {
   DragDropContext,
   Droppable,
@@ -451,22 +455,12 @@ export function MaskPage() {
     .getAll()
     .filter((m) => !filterLang || m.lang === filterLang);
 
-  const [searchMasks, setSearchMasks] = useState<Mask[]>([]);
+  const status = useBuiltinMaskStatus();
+  const hideBuiltinMasks = useAppConfig((s) => s.hideBuiltinMasks);
   const [searchText, setSearchText] = useState("");
-  const masks = searchText.length > 0 ? searchMasks : allMasks;
-
-  // refactored already, now it accurate
-  const onSearch = (text: string) => {
-    setSearchText(text);
-    if (text.length > 0) {
-      const result = allMasks.filter((m) =>
-        m.name.toLowerCase().includes(text.toLowerCase()),
-      );
-      setSearchMasks(result);
-    } else {
-      setSearchMasks(allMasks);
-    }
-  };
+  const masks = searchText
+    ? allMasks.filter((m) => m.name.toLowerCase().includes(searchText))
+    : allMasks;
 
   const [editingMaskId, setEditingMaskId] = useState<string | undefined>();
   const editingMask =
@@ -506,7 +500,9 @@ export function MaskPage() {
               {Locale.Mask.Page.Title}
             </div>
             <div className="window-header-submai-title">
-              {Locale.Mask.Page.SubTitle(allMasks.length)}
+              {hideBuiltinMasks || status === "ready" || allMasks.length > 0
+                ? Locale.Mask.Page.SubTitle(allMasks.length)
+                : status === "loading" && Locale.SearchChat.Page.Loading}
             </div>
           </div>
 
@@ -544,7 +540,9 @@ export function MaskPage() {
               className={styles["search-bar"]}
               placeholder={Locale.Mask.Page.Search}
               autoFocus
-              onInput={(e) => onSearch(e.currentTarget.value)}
+              onInput={(e) =>
+                setSearchText(e.currentTarget.value.toLowerCase())
+              }
             />
             <Select
               className={styles["mask-filter-lang"]}
@@ -581,6 +579,16 @@ export function MaskPage() {
           </div>
 
           <div>
+            {!hideBuiltinMasks && status === "error" && (
+              <div className={styles["mask-item"]} role="alert">
+                {Locale.Mask.Page.LoadError}
+                <IconButton
+                  text={Locale.Chat.Actions.Retry}
+                  bordered
+                  onClick={loadBuiltinMasks}
+                />
+              </div>
+            )}
             {masks.map((m) => (
               <div className={styles["mask-item"]} key={m.id}>
                 <div className={styles["mask-header"]}>

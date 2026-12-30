@@ -734,6 +734,7 @@ const en: LocaleType = {
     Name: "Mask",
     Page: {
       Title: "Prompt Template",
+      LoadError: "Could not load built-in prompt templates.",
       SubTitle: (count: number) => `${count} prompt templates`,
       Search: "Search Templates",
       Create: "Create",
