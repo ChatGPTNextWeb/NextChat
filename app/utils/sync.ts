@@ -89,6 +89,20 @@ const MergeStates: StateMerger = {
         localSession.messages.sort(
           (a, b) => new Date(a.date).getTime() - new Date(b.date).getTime(),
         );
+
+        // only bump lastUpdate when the merge brought new messages,
+        // so the sidebar keeps the session's own activity time (#6976);
+        // unparseable dates are skipped so one bad timestamp cannot
+        // poison the result into NaN
+        if (localSession.messages.length > localMessageIds.size) {
+          const latest = localSession.messages.reduce(
+            (latest, m) => Math.max(latest, new Date(m.date).getTime() || 0),
+            localSession.lastUpdate,
+          );
+          if (latest > 0) {
+            localSession.lastUpdate = latest;
+          }
+        }
       }
     });
 

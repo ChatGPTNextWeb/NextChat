@@ -13,6 +13,9 @@ const config: Config = {
   testMatch: ["**/*.test.js", "**/*.test.ts", "**/*.test.jsx", "**/*.test.tsx"],
   setupFilesAfterEnv: ["<rootDir>/jest.setup.ts"],
   moduleNameMapper: {
+    // lodash-es only ships ESM, which jest's CJS transform cannot parse;
+    // map it to the CommonJS build for tests.
+    "^lodash-es(/.*)?$": "lodash$1",
     "^@/(.*)$": "<rootDir>/$1",
   },
   extensionsToTreatAsEsm: [".ts", ".tsx"],
