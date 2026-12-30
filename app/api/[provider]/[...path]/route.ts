@@ -15,6 +15,7 @@ import { handle as siliconflowHandler } from "../../siliconflow";
 import { handle as xaiHandler } from "../../xai";
 import { handle as chatglmHandler } from "../../glm";
 import { handle as ai302Handler } from "../../302ai";
+import { handle as nodecodeHandler } from "../../nodecode";
 
 async function handle(
   req: NextRequest,
@@ -54,6 +55,8 @@ async function handle(
       return openaiHandler(req, { params });
     case ApiPath["302.AI"]:
       return ai302Handler(req, { params });
+    case ApiPath.Nodecode:
+      return nodecodeHandler(req, { params });
     default:
       return NextResponse.json(
         { error: true, msg: "Unknown provider" },

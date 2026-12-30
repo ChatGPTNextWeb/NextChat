@@ -553,6 +553,17 @@ const en: LocaleType = {
           SubTitle: "Example: ",
         },
       },
+      Nodecode: {
+        ApiKey: {
+          Title: "Nodecode API Key",
+          SubTitle: "Use a custom Nodecode API Key",
+          Placeholder: "Nodecode API Key",
+        },
+        Endpoint: {
+          Title: "Endpoint Address",
+          SubTitle: "Example: ",
+        },
+      },
     },
 
     Model: "Model",

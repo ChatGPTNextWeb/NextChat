@@ -293,6 +293,14 @@ SiliconFlow API URL.
 
 302.AI API URL.
 
+### `NODECODE_API_KEY` (optional)
+
+[Nodecode](https://nodecode.ai/cyber) API Key。
+
+### `NODECODE_URL` (optional)
+
+Nodecode API URL（默认：`https://api.nodecode.ai`）。
+
 ## 开发
 
 点击下方按钮，开始二次开发：

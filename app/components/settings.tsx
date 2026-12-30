@@ -76,6 +76,7 @@ import {
   DeepSeek,
   SiliconFlow,
   AI302,
+  Nodecode,
 } from "../constant";
 import { Prompt, SearchService, usePromptStore } from "../store/prompt";
 import { ErrorBoundary } from "./error";
@@ -1499,6 +1500,47 @@ export function Settings() {
       </>
   );
 
+  const nodecodeConfigComponent = accessStore.provider ===
+    ServiceProvider.Nodecode && (
+    <>
+      <ListItem
+        title={Locale.Settings.Access.Nodecode.Endpoint.Title}
+        subTitle={
+          Locale.Settings.Access.Nodecode.Endpoint.SubTitle +
+          Nodecode.ExampleEndpoint
+        }
+      >
+        <input
+          aria-label={Locale.Settings.Access.Nodecode.Endpoint.Title}
+          type="text"
+          value={accessStore.nodecodeUrl}
+          placeholder={Nodecode.ExampleEndpoint}
+          onChange={(e) =>
+            accessStore.update(
+              (access) => (access.nodecodeUrl = e.currentTarget.value),
+            )
+          }
+        ></input>
+      </ListItem>
+      <ListItem
+        title={Locale.Settings.Access.Nodecode.ApiKey.Title}
+        subTitle={Locale.Settings.Access.Nodecode.ApiKey.SubTitle}
+      >
+        <PasswordInput
+          aria-label={Locale.Settings.Access.Nodecode.ApiKey.Title}
+          value={accessStore.nodecodeApiKey}
+          type="text"
+          placeholder={Locale.Settings.Access.Nodecode.ApiKey.Placeholder}
+          onChange={(e) => {
+            accessStore.update(
+              (access) => (access.nodecodeApiKey = e.currentTarget.value),
+            );
+          }}
+        />
+      </ListItem>
+    </>
+  );
+
   return (
     <ErrorBoundary>
       <div className="window-header" data-tauri-drag-region>
@@ -1864,6 +1906,7 @@ export function Settings() {
                   {chatglmConfigComponent}
                   {siliconflowConfigComponent}
                   {ai302ConfigComponent}
+                  {nodecodeConfigComponent}
                 </>
               )}
             </>
