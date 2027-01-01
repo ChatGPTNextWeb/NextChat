@@ -397,6 +397,22 @@ const jp: PartialLocaleType = {
           SubTitle: "カスタムはサポートしていません、.env設定に進んでください",
         },
       },
+      Tencent: {
+        ApiKey: {
+          Title: "APIキー",
+          SubTitle: "カスタムTencent APIキーを使用",
+          Placeholder: "Tencent APIキー",
+        },
+        SecretKey: {
+          Title: "シークレットキー",
+          SubTitle: "カスタムTencentシークレットキーを使用",
+          Placeholder: "Tencentシークレットキー",
+        },
+        Endpoint: {
+          Title: "エンドポイント",
+          SubTitle: "カスタムはサポートしていません、.env設定に進んでください",
+        },
+      },
       ByteDance: {
         ApiKey: {
           Title: "APIキー",
@@ -413,6 +429,88 @@ const jp: PartialLocaleType = {
           Title: "APIキー",
           SubTitle: "カスタムAlibaba Cloud APIキーを使用",
           Placeholder: "Alibaba Cloud APIキー",
+        },
+        Endpoint: {
+          Title: "エンドポイント",
+          SubTitle: "例：",
+        },
+      },
+      Moonshot: {
+        ApiKey: {
+          Title: "APIキー",
+          SubTitle: "カスタムMoonshot APIキーを使用",
+          Placeholder: "Moonshot APIキー",
+        },
+        Endpoint: {
+          Title: "エンドポイント",
+          SubTitle: "例：",
+        },
+      },
+      DeepSeek: {
+        ApiKey: {
+          Title: "APIキー",
+          SubTitle: "カスタムDeepSeek APIキーを使用",
+          Placeholder: "DeepSeek APIキー",
+        },
+        Endpoint: {
+          Title: "エンドポイント",
+          SubTitle: "例：",
+        },
+      },
+      XAI: {
+        ApiKey: {
+          Title: "APIキー",
+          SubTitle: "カスタムXAI APIキーを使用",
+          Placeholder: "XAI APIキー",
+        },
+        Endpoint: {
+          Title: "エンドポイント",
+          SubTitle: "例：",
+        },
+      },
+      ChatGLM: {
+        ApiKey: {
+          Title: "APIキー",
+          SubTitle: "カスタムChatGLM APIキーを使用",
+          Placeholder: "ChatGLM APIキー",
+        },
+        Endpoint: {
+          Title: "エンドポイント",
+          SubTitle: "例：",
+        },
+      },
+      SiliconFlow: {
+        ApiKey: {
+          Title: "APIキー",
+          SubTitle: "カスタムSiliconFlow APIキーを使用",
+          Placeholder: "SiliconFlow APIキー",
+        },
+        Endpoint: {
+          Title: "エンドポイント",
+          SubTitle: "例：",
+        },
+      },
+      Stability: {
+        ApiKey: {
+          Title: "APIキー",
+          SubTitle: "カスタムStability APIキーを使用",
+          Placeholder: "Stability APIキー",
+        },
+        Endpoint: {
+          Title: "エンドポイント",
+          SubTitle: "例：",
+        },
+      },
+      Iflytek: {
+        ApiKey: {
+          Title: "APIキー",
+          SubTitle: "カスタムIflytek APIキーを使用",
+          Placeholder: "Iflytek APIキー",
+        },
+        ApiSecret: {
+          Title: "APIシークレット",
+          SubTitle: "カスタムIflytek APIシークレットを使用",
+          Placeholder: "Iflytek APIシークレット",
         },
         Endpoint: {
           Title: "エンドポイント",
