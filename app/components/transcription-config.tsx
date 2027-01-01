@@ -4,9 +4,8 @@ import { ListItem } from "./ui-lib";
 
 export function TranscriptionConfigList(props: {
   transcriptionConfig: TranscriptionConfig;
-  apiKey: string;
+  direct: boolean;
   updateConfig: (updater: (config: TranscriptionConfig) => void) => void;
-  updateApiKey: (apiKey: string) => void;
 }) {
   const config = props.transcriptionConfig;
 
@@ -14,7 +13,11 @@ export function TranscriptionConfigList(props: {
     <>
       <ListItem
         title={Locale.Settings.Transcription.Enable.Title}
-        subTitle={Locale.Settings.Transcription.Enable.SubTitle}
+        subTitle={
+          props.direct
+            ? Locale.Settings.Transcription.Enable.SubTitle
+            : Locale.Settings.Transcription.Enable.Web
+        }
       >
         <input
           aria-label={Locale.Settings.Transcription.Enable.Title}
@@ -27,7 +30,7 @@ export function TranscriptionConfigList(props: {
           }
         />
       </ListItem>
-      {config.enable && (
+      {config.enable && props.direct && (
         <>
           <ListItem
             title={Locale.Settings.Transcription.Endpoint.Title}
@@ -55,19 +58,6 @@ export function TranscriptionConfigList(props: {
                 props.updateConfig(
                   (value) => (value.model = event.currentTarget.value),
                 )
-              }
-            />
-          </ListItem>
-          <ListItem
-            title={Locale.Settings.Transcription.ApiKey.Title}
-            subTitle={Locale.Settings.Transcription.ApiKey.SubTitle}
-          >
-            <input
-              aria-label={Locale.Settings.Transcription.ApiKey.Title}
-              type="password"
-              value={props.apiKey}
-              onChange={(event) =>
-                props.updateApiKey(event.currentTarget.value)
               }
             />
           </ListItem>

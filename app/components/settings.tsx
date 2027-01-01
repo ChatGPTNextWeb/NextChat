@@ -1953,26 +1953,24 @@ export function Settings() {
           />
         </List>
 
-        <List>
-          <TranscriptionConfigList
-            transcriptionConfig={config.transcriptionConfig}
-            apiKey={accessStore.transcriptionApiKey}
-            updateApiKey={(apiKey) => {
-              accessStore.update(
-                (access) => (access.transcriptionApiKey = apiKey),
-              );
-            }}
-            updateConfig={(updater) => {
-              const transcriptionConfig = {
-                ...config.transcriptionConfig,
-              };
-              updater(transcriptionConfig);
-              config.update(
-                (config) => (config.transcriptionConfig = transcriptionConfig),
-              );
-            }}
-          />
-        </List>
+        {(clientConfig?.isApp || accessStore.transcriptionEnabled) && (
+          <List>
+            <TranscriptionConfigList
+              transcriptionConfig={config.transcriptionConfig}
+              direct={!!clientConfig?.isApp}
+              updateConfig={(updater) => {
+                const transcriptionConfig = {
+                  ...config.transcriptionConfig,
+                };
+                updater(transcriptionConfig);
+                config.update(
+                  (config) =>
+                    (config.transcriptionConfig = transcriptionConfig),
+                );
+              }}
+            />
+          </List>
+        )}
 
         <DangerItems />
       </div>

@@ -6,7 +6,8 @@ beforeAll(async () => {
 });
 
 describe("transcription access config", () => {
-  test("keeps the optional API key in the access store", () => {
-    expect(useAccessStore.getState().transcriptionApiKey).toBe("");
+  test("starts disabled without a transcription credential in the access store", () => {
+    expect(useAccessStore.getState().transcriptionEnabled).toBe(false);
+    expect(useAccessStore.getState()).not.toHaveProperty("transcriptionApiKey");
   });
 });

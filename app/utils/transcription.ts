@@ -1,12 +1,13 @@
+import { ACCESS_CODE_PREFIX } from "../constant";
+
 export interface TranscriptionConfig {
   baseUrl: string;
   model: string;
-  apiKey?: string;
 }
 
-interface TranscriptionRequestOptions {
-  direct?: boolean;
-}
+type TranscriptionRequestOptions =
+  | { direct: true }
+  | { direct?: false; accessCode?: string };
 
 type FetchFn = (
   input: RequestInfo | URL,
@@ -14,6 +15,7 @@ type FetchFn = (
 ) => Promise<Response>;
 
 interface RecordingDependencies {
+  onInterrupted: () => void;
   getUserMedia: (constraints: MediaStreamConstraints) => Promise<MediaStream>;
   createMediaRecorder: (stream: MediaStream) => MediaRecorder;
 }
@@ -77,6 +79,14 @@ export async function startAudioRecording(
     throw error;
   }
 
+  // A recorder can fail or stop before the user requests a transcript.
+  const interrupt = () => {
+    if (released) return;
+    releaseStream();
+    dependencies?.onInterrupted?.();
+  };
+  recorder.onerror = interrupt;
+  recorder.onstop = interrupt;
   recorder.ondataavailable = (event) => {
     if (event.data.size > 0) {
       chunks.push(event.data);
@@ -92,7 +102,8 @@ export async function startAudioRecording(
 
   return {
     stop() {
-      if (stopping || recorder.state === "inactive") {
+      if (!stopping && recorder.state === "inactive") releaseStream();
+      if (stopping || released) {
         return Promise.reject(new Error("Audio recording is not active"));
       }
       stopping = true;
@@ -143,34 +154,22 @@ export async function transcribeAudio(
   fetchFn: FetchFn = fetch,
   options: TranscriptionRequestOptions = {},
 ) {
-  const model = config.model.trim();
-  if (!model) {
-    throw new Error("Transcription model is required");
-  }
-
   const form = new FormData();
   form.append("file", audio, `recording.${recordingExtension(audio.type)}`);
-  form.append("model", model);
-
-  const apiKey = config.apiKey?.trim();
   const headers: Record<string, string> = {};
-  if (apiKey) {
-    headers.Authorization = `Bearer ${apiKey}`;
-  }
-
-  const transcriptionUrl = buildTranscriptionUrl(config.baseUrl);
-  const requestUrl = options.direct
-    ? transcriptionUrl
-    : `/api/transcription${TRANSCRIPTION_PATH}`;
-  if (!options.direct) {
-    headers["x-base-url"] = transcriptionUrl.slice(
-      0,
-      -TRANSCRIPTION_PATH.length,
-    );
+  let requestUrl = `/api/transcription${TRANSCRIPTION_PATH}`;
+  if (options.direct) {
+    const model = config.model.trim();
+    if (!model) throw new Error("Transcription model is required");
+    form.append("model", model);
+    requestUrl = buildTranscriptionUrl(config.baseUrl);
+  } else if (options.accessCode?.trim()) {
+    headers.Authorization = `Bearer ${ACCESS_CODE_PREFIX}${options.accessCode.trim()}`;
   }
 
   const response = await fetchFn(requestUrl, {
     method: "POST",
+    redirect: "error",
     headers,
     body: form,
   });

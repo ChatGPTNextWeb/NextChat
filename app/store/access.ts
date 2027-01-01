@@ -150,7 +150,7 @@ const DEFAULT_ACCESS_STATE = {
   visionModels: "",
 
   // speech-to-text
-  transcriptionApiKey: "",
+  transcriptionEnabled: false,
 
   // tts config
   edgeTTSVoiceName: "zh-CN-YunxiNeural",

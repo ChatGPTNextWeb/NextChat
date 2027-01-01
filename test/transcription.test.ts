@@ -56,9 +56,9 @@ describe("transcribeAudio", () => {
         {
           baseUrl: "http://localhost:8000/v1/",
           model: "sensevoice",
-          apiKey: "secret-token",
         },
         fetchFn,
+        { accessCode: "site-code" },
       ),
     ).resolves.toBe("hello from audio");
 
@@ -68,29 +68,27 @@ describe("transcribeAudio", () => {
     expect(url).toBe("/api/transcription/audio/transcriptions");
     expect(request.method).toBe("POST");
     expect(request.headers).toEqual({
-      Authorization: "Bearer secret-token",
-      "x-base-url": "http://localhost:8000/v1",
+      Authorization: "Bearer nk-site-code",
     });
 
     const body = request.body as FormData;
-    expect(body.get("model")).toBe("sensevoice");
+    expect(body.has("model")).toBe(false);
+    expect(request.redirect).toBe("error");
     const file = body.get("file") as File;
     expect(file.name).toBe("recording.webm");
     expect(file.type).toBe("audio/webm;codecs=opus");
   });
 
-  test("omits authorization when the API key is blank", async () => {
+  test("omits authorization on a site without an access code", async () => {
     const fetchFn = mockFetch(mockResponse({ text: "ok" }));
 
     await transcribeAudio(
       new Blob(["audio"], { type: "audio/wav" }),
-      { baseUrl: "http://localhost:8000", model: "sensevoice", apiKey: " " },
+      { baseUrl: "", model: "" },
       fetchFn,
     );
 
-    expect(fetchFn.mock.calls[0][1]?.headers).toEqual({
-      "x-base-url": "http://localhost:8000/v1",
-    });
+    expect(fetchFn.mock.calls[0][1]?.headers).toEqual({});
   });
 
   test("posts directly from the desktop app", async () => {
@@ -103,6 +101,9 @@ describe("transcribeAudio", () => {
       { direct: true },
     );
 
+    expect((fetchFn.mock.calls[0][1]?.body as FormData).get("model")).toBe(
+      "sensevoice",
+    );
     expect(fetchFn.mock.calls[0][0]).toBe(
       "http://localhost:8000/v1/audio/transcriptions",
     );
@@ -117,6 +118,7 @@ describe("transcribeAudio", () => {
         new Blob(["audio"], { type: "audio/wav" }),
         { baseUrl: "http://localhost:8000/v1", model: "  " },
         fetchFn,
+        { direct: true },
       ),
     ).rejects.toThrow("Transcription model is required");
     expect(fetchFn).not.toHaveBeenCalled();
@@ -145,6 +147,55 @@ describe("mergeTranscriptionInput", () => {
 });
 
 describe("startAudioRecording", () => {
+  test.each(["error", "stop"])(
+    "releases the microphone once on an unexpected %s",
+    async (event) => {
+      const stopTrack = jest.fn();
+      const onInterrupted = jest.fn();
+      const recorder = {
+        state: "recording",
+        start: jest.fn(),
+        stop: jest.fn(),
+      } as unknown as MediaRecorder;
+
+      const recording = await startAudioRecording({
+        getUserMedia: async () =>
+          ({
+            getTracks: () => [{ stop: stopTrack }],
+          }) as unknown as MediaStream,
+        createMediaRecorder: () => recorder,
+        onInterrupted,
+      });
+
+      if (event === "error") {
+        recorder.onerror?.(new Event("error") as ErrorEvent);
+      } else {
+        recorder.onstop?.(new Event("stop"));
+      }
+      expect(stopTrack).toHaveBeenCalledTimes(1);
+      expect(onInterrupted).toHaveBeenCalledTimes(1);
+
+      recorder.onstop?.(new Event("stop"));
+      await expect(recording.stop()).rejects.toThrow("not active");
+      expect(recorder.stop).not.toHaveBeenCalled();
+      expect(stopTrack).toHaveBeenCalledTimes(1);
+      expect(onInterrupted).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  test("releases the microphone if already inactive before stop dispatch", async () => {
+    const stopTrack = jest.fn();
+    const recording = await startAudioRecording({
+      getUserMedia: async () =>
+        ({ getTracks: () => [{ stop: stopTrack }] }) as unknown as MediaStream,
+      createMediaRecorder: () =>
+        ({ state: "inactive", start: jest.fn() }) as unknown as MediaRecorder,
+    });
+
+    await expect(recording.stop()).rejects.toThrow("not active");
+    expect(stopTrack).toHaveBeenCalledTimes(1);
+  });
+
   test("releases the microphone if recorder creation fails", async () => {
     const stopTrack = jest.fn();
     const stream = {

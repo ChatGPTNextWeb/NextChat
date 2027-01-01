@@ -519,12 +519,14 @@ export function ChatActions(props: {
   const session = chatStore.currentSession();
   const accessStore = useAccessStore();
   const recordingRef = useRef<ActiveAudioRecording | null>(null);
+  const requestingMicRef = useRef(false);
   const [transcriptionStatus, setTranscriptionStatus] = useState<
     "idle" | "recording" | "transcribing"
   >("idle");
 
   useEffect(() => {
     return () => {
+      requestingMicRef.current = false;
       const recording = recordingRef.current;
       recordingRef.current = null;
       if (recording) {
@@ -534,7 +536,8 @@ export function ChatActions(props: {
   }, []);
 
   async function toggleTranscription() {
-    if (transcriptionStatus === "transcribing") return;
+    if (requestingMicRef.current || transcriptionStatus === "transcribing")
+      return;
 
     try {
       if (recordingRef.current) {
@@ -545,14 +548,11 @@ export function ChatActions(props: {
         const audio = await recording.stop();
         const transcription = await transcribeAudio(
           audio,
-          {
-            ...config.transcriptionConfig,
-            apiKey: accessStore.transcriptionApiKey,
-          },
+          config.transcriptionConfig,
           undefined,
-          {
-            direct: !!getClientConfig()?.isApp,
-          },
+          getClientConfig()?.isApp
+            ? { direct: true }
+            : { accessCode: accessStore.accessCode },
         );
         props.setUserInput((current) =>
           mergeTranscriptionInput(current, transcription),
@@ -561,7 +561,20 @@ export function ChatActions(props: {
         return;
       }
 
-      recordingRef.current = await startAudioRecording();
+      requestingMicRef.current = true;
+      const recording = await startAudioRecording({
+        onInterrupted: () => {
+          recordingRef.current = null;
+          setTranscriptionStatus("idle");
+          showToast("Audio recording interrupted");
+        },
+      });
+      // Permission may have been granted after the user left this chat.
+      if (!requestingMicRef.current) {
+        void recording.stop().catch(() => undefined);
+        return;
+      }
+      recordingRef.current = recording;
       setTranscriptionStatus("recording");
     } catch (error) {
       recordingRef.current = null;
@@ -569,6 +582,8 @@ export function ChatActions(props: {
       showToast(
         error instanceof Error ? error.message : "Voice transcription failed",
       );
+    } finally {
+      requestingMicRef.current = false;
     }
   }
 
@@ -897,27 +912,28 @@ export function ChatActions(props: {
         {!isMobileScreen && <MCPAction />}
       </>
       <div className={styles["chat-input-actions-end"]}>
-        {config.transcriptionConfig.enable && (
-          <ChatAction
-            onClick={() => void toggleTranscription()}
-            text={
-              transcriptionStatus === "recording"
-                ? "Stop recording"
-                : transcriptionStatus === "transcribing"
-                ? "Transcribing"
-                : "Voice input"
-            }
-            icon={
-              transcriptionStatus === "transcribing" ? (
-                <LoadingButtonIcon />
-              ) : transcriptionStatus === "recording" ? (
-                <VoiceOffIcon />
-              ) : (
-                <VoiceIcon />
-              )
-            }
-          />
-        )}
+        {config.transcriptionConfig.enable &&
+          (getClientConfig()?.isApp || accessStore.transcriptionEnabled) && (
+            <ChatAction
+              onClick={() => void toggleTranscription()}
+              text={
+                transcriptionStatus === "recording"
+                  ? "Stop recording"
+                  : transcriptionStatus === "transcribing"
+                  ? "Transcribing"
+                  : "Voice input"
+              }
+              icon={
+                transcriptionStatus === "transcribing" ? (
+                  <LoadingButtonIcon />
+                ) : transcriptionStatus === "recording" ? (
+                  <VoiceOffIcon />
+                ) : (
+                  <VoiceIcon />
+                )
+              }
+            />
+          )}
         {config.realtimeConfig.enable && (
           <ChatAction
             onClick={() => props.setShowChatSidePanel(true)}

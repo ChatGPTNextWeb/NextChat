@@ -608,6 +608,7 @@ const en: LocaleType = {
       Enable: {
         Title: "Enable voice transcription",
         SubTitle: "Use an OpenAI-compatible speech-to-text endpoint",
+        Web: "The server sends your recording to its configured transcription service. Text is added to your draft.",
       },
       Endpoint: {
         Title: "Transcription endpoint",
@@ -617,10 +618,6 @@ const en: LocaleType = {
       Model: {
         Title: "Transcription model",
         Placeholder: "sensevoice",
-      },
-      ApiKey: {
-        Title: "Transcription API key",
-        SubTitle: "Optional",
       },
     },
     Realtime: {

@@ -24,9 +24,8 @@ describe("TranscriptionConfigList", () => {
     render(
       <TranscriptionConfigList
         transcriptionConfig={config}
-        apiKey=""
+        direct={false}
         updateConfig={updateConfig}
-        updateApiKey={jest.fn()}
       />,
     );
 
@@ -34,7 +33,25 @@ describe("TranscriptionConfigList", () => {
     expect(config.enable).toBe(true);
   });
 
-  test("updates endpoint, model, and optional API key", () => {
+  test("shows no provider settings on the web", () => {
+    render(
+      <TranscriptionConfigList
+        transcriptionConfig={{
+          enable: true,
+          baseUrl: "http://localhost",
+          model: "sensevoice",
+        }}
+        direct={false}
+        updateConfig={jest.fn()}
+      />,
+    );
+    expect(screen.getByLabelText("Enable voice transcription")).toBeTruthy();
+    expect(screen.queryByLabelText("Transcription endpoint")).toBeNull();
+    expect(screen.queryByLabelText("Transcription model")).toBeNull();
+    expect(screen.queryByLabelText("Transcription API key")).toBeNull();
+  });
+
+  test("updates the endpoint and model on desktop", () => {
     const config = {
       enable: true,
       baseUrl: "http://localhost:8000/v1",
@@ -43,14 +60,12 @@ describe("TranscriptionConfigList", () => {
     const updateConfig = jest.fn((updater: (value: typeof config) => void) => {
       updater(config);
     });
-    const updateApiKey = jest.fn();
 
     render(
       <TranscriptionConfigList
         transcriptionConfig={config}
-        apiKey=""
+        direct
         updateConfig={updateConfig}
-        updateApiKey={updateApiKey}
       />,
     );
 
@@ -60,15 +75,11 @@ describe("TranscriptionConfigList", () => {
     fireEvent.change(screen.getByLabelText("Transcription model"), {
       target: { value: "fun-asr-nano" },
     });
-    fireEvent.change(screen.getByLabelText("Transcription API key"), {
-      target: { value: "local-secret" },
-    });
-
     expect(config).toEqual({
       enable: true,
       baseUrl: "http://127.0.0.1:9000/v1",
       model: "fun-asr-nano",
     });
-    expect(updateApiKey).toHaveBeenCalledWith("local-secret");
+    expect(screen.queryByLabelText("Transcription API key")).toBeNull();
   });
 });

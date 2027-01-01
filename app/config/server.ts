@@ -1,6 +1,7 @@
 import md5 from "spark-md5";
-import { DEFAULT_MODELS, DEFAULT_GA_ID } from "../constant";
+import { ACCESS_CODE_PREFIX, DEFAULT_MODELS, DEFAULT_GA_ID } from "../constant";
 import { isGPT4Model } from "../utils/model";
+import { buildTranscriptionUrl } from "../utils/transcription";
 
 declare global {
   namespace NodeJS {
@@ -9,6 +10,10 @@ declare global {
 
       OPENAI_API_KEY?: string;
       CODE?: string;
+
+      TRANSCRIPTION_BASE_URL?: string;
+      TRANSCRIPTION_MODEL?: string;
+      TRANSCRIPTION_API_KEY?: string;
 
       BASE_URL?: string;
       OPENAI_ORG_ID?: string; // openai only
@@ -112,6 +117,39 @@ const ACCESS_CODES = (function getAccessCodes(): Set<string> {
     return new Set();
   }
 })();
+
+// This server-funded endpoint accepts the site code, never a user chat key.
+export function hasServerAccess(authorization: string | null) {
+  if (!ACCESS_CODES.size) return true;
+  const prefix = `Bearer ${ACCESS_CODE_PREFIX}`;
+  if (!authorization?.startsWith(prefix)) return false;
+  const code = authorization.slice(prefix.length).trim();
+  return !!code && ACCESS_CODES.has(md5.hash(code));
+}
+
+export function getTranscriptionConfig() {
+  const baseUrl = process.env.TRANSCRIPTION_BASE_URL?.trim();
+  const model = process.env.TRANSCRIPTION_MODEL?.trim();
+  if (!baseUrl || !model || /[?#]/.test(baseUrl)) return;
+
+  try {
+    const url = new URL(baseUrl);
+    if (
+      !["http:", "https:"].includes(url.protocol) ||
+      url.username ||
+      url.password
+    ) {
+      return;
+    }
+    return {
+      url: buildTranscriptionUrl(url.href),
+      model,
+      apiKey: process.env.TRANSCRIPTION_API_KEY?.trim(),
+    };
+  } catch {
+    return;
+  }
+}
 
 function getApiKey(keys?: string) {
   const apiKeyEnvVar = keys ?? "";
