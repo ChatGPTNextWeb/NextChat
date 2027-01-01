@@ -2,6 +2,11 @@ import md5 from "spark-md5";
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSideConfig } from "@/app/config/server";
 
+// Artifact ids are the md5 hex digest produced by the POST handler below.
+// Anything else could traverse outside the KV namespace when interpolated
+// into the Cloudflare API URL.
+const ARTIFACT_ID_PATTERN = /^[a-f0-9]{32}$/;
+
 async function handle(req: NextRequest, res: NextResponse) {
   const serverConfig = getServerSideConfig();
   const storeUrl = () =>
@@ -51,7 +56,13 @@ async function handle(req: NextRequest, res: NextResponse) {
   }
   if (req.method === "GET") {
     const id = req?.nextUrl?.searchParams?.get("id");
-    const res = await fetch(`${storeUrl()}/values/${id}`, {
+    if (!id || !ARTIFACT_ID_PATTERN.test(id)) {
+      return NextResponse.json(
+        { error: true, msg: "Invalid artifact id" },
+        { status: 400 },
+      );
+    }
+    const res = await fetch(`${storeUrl()}/values/${encodeURIComponent(id)}`, {
       headers: storeHeaders(),
       method: "GET",
     });
