@@ -1786,9 +1786,10 @@ function _Chat() {
                 // .filter((m) => !m.isMcpResponse)
                 .map((message, i) => {
                   const isUser = message.role === "user";
-                  const isContext = i < context.length;
+                  const renderIndex = i + msgRenderIndex;
+                  const isContext = renderIndex < context.length;
                   const showActions =
-                    i > 0 &&
+                    renderIndex > 0 &&
                     !(message.preview || message.content.length === 0) &&
                     !isContext;
                   const showTyping = message.preview || message.streaming;
