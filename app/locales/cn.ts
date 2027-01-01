@@ -594,6 +594,22 @@ const cn = {
         SubTitle: "生成语音的速度",
       },
     },
+    Transcription: {
+      Enable: {
+        Title: "启用语音转写",
+        SubTitle: "使用 OpenAI 兼容的语音转文字接口",
+        Web: "录音由本站配置的转写服务处理。文字会添加到草稿中。",
+      },
+      Endpoint: {
+        Title: "转写接口",
+        SubTitle: "/v1/audio/transcriptions",
+        Placeholder: "http://localhost:8000/v1",
+      },
+      Model: {
+        Title: "转写模型",
+        Placeholder: "sensevoice",
+      },
+    },
     Realtime: {
       Enable: {
         Title: "实时聊天",

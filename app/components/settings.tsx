@@ -89,6 +89,7 @@ import { useMaskStore } from "../store/mask";
 import { ProviderType } from "../utils/cloud";
 import { TTSConfigList } from "./tts-config";
 import { RealtimeConfigList } from "./realtime-chat/realtime-config";
+import { TranscriptionConfigList } from "./transcription-config";
 
 function EditPromptModal(props: { id: string; onClose: () => void }) {
   const promptStore = usePromptStore();
@@ -1951,6 +1952,25 @@ export function Settings() {
             }}
           />
         </List>
+
+        {(clientConfig?.isApp || accessStore.transcriptionEnabled) && (
+          <List>
+            <TranscriptionConfigList
+              transcriptionConfig={config.transcriptionConfig}
+              direct={!!clientConfig?.isApp}
+              updateConfig={(updater) => {
+                const transcriptionConfig = {
+                  ...config.transcriptionConfig,
+                };
+                updater(transcriptionConfig);
+                config.update(
+                  (config) =>
+                    (config.transcriptionConfig = transcriptionConfig),
+                );
+              }}
+            />
+          </List>
+        )}
 
         <DangerItems />
       </div>

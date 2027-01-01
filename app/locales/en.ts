@@ -603,6 +603,22 @@ const en: LocaleType = {
       },
       Engine: "TTS Engine",
     },
+    Transcription: {
+      Enable: {
+        Title: "Enable voice transcription",
+        SubTitle: "Use an OpenAI-compatible speech-to-text endpoint",
+        Web: "The server sends your recording to its configured transcription service. Text is added to your draft.",
+      },
+      Endpoint: {
+        Title: "Transcription endpoint",
+        SubTitle: "/v1/audio/transcriptions",
+        Placeholder: "http://localhost:8000/v1",
+      },
+      Model: {
+        Title: "Transcription model",
+        Placeholder: "sensevoice",
+      },
+    },
     Realtime: {
       Enable: {
         Title: "Realtime Chat",
