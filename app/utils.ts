@@ -41,8 +41,8 @@ export async function copyToClipboard(text: string) {
     textArea.focus();
     textArea.select();
     try {
-      document.execCommand("copy");
-      showToast(Locale.Copy.Success);
+      const copied = document.execCommand("copy");
+      showToast(copied ? Locale.Copy.Success : Locale.Copy.Failed);
     } catch (error) {
       showToast(Locale.Copy.Failed);
     }
