@@ -51,7 +51,6 @@ import HeadphoneIcon from "../icons/headphone.svg";
 import {
   BOT_HELLO,
   ChatMessage,
-  createMessage,
   DEFAULT_TOPIC,
   ModelType,
   SubmitKey,
@@ -78,6 +77,11 @@ import {
 } from "../utils";
 
 import { uploadImage as uploadImageRemote } from "@/app/utils/chat";
+import {
+  buildRenderMessages,
+  RenderMessage,
+  useDebouncedInputPreview,
+} from "../utils/input-preview";
 
 import dynamic from "next/dynamic";
 
@@ -988,8 +992,6 @@ export function ShortcutKeyModal(props: { onClose: () => void }) {
 }
 
 function _Chat() {
-  type RenderMessage = ChatMessage & { preview?: boolean };
-
   const chatStore = useChatStore();
   const session = chatStore.currentSession();
   const config = useAppConfig();
@@ -1347,42 +1349,27 @@ function _Chat() {
   }
 
   // preview messages
-  const renderMessages = useMemo(() => {
-    return context
-      .concat(session.messages as RenderMessage[])
-      .concat(
-        isLoading
-          ? [
-              {
-                ...createMessage({
-                  role: "assistant",
-                  content: "……",
-                }),
-                preview: true,
-              },
-            ]
-          : [],
-      )
-      .concat(
-        userInput.length > 0 && config.sendPreviewBubble
-          ? [
-              {
-                ...createMessage({
-                  role: "user",
-                  content: userInput,
-                }),
-                preview: true,
-              },
-            ]
-          : [],
-      );
-  }, [
-    config.sendPreviewBubble,
-    context,
-    isLoading,
-    session.messages,
+  const inputPreview = useDebouncedInputPreview(
     userInput,
-  ]);
+    config.sendPreviewBubble,
+  );
+  const renderMessages = useMemo(
+    () =>
+      buildRenderMessages({
+        context,
+        sessionMessages: session.messages,
+        isLoading,
+        inputPreview,
+        sendPreviewBubble: config.sendPreviewBubble,
+      }),
+    [
+      config.sendPreviewBubble,
+      context,
+      inputPreview,
+      isLoading,
+      session.messages,
+    ],
+  );
 
   const [msgRenderIndex, _setMsgRenderIndex] = useState(
     Math.max(0, renderMessages.length - CHAT_PAGE_SIZE),
